@@ -1081,7 +1081,14 @@
   // more: versions, sharing, the classic card
   function openMore() {
     var link = location.origin + '/e/' + encodeURIComponent(ctx.slug || '');
-    var h = '<p class="ed-lab">Partager</p><div class="ed-row"><button type="button" class="ed-chip" data-share="copy">Copier le lien</button><a class="ed-chip" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent((ctx.title || 'Invitation') + ' : ' + link) + '">WhatsApp</a></div>' +
+    // the message to send (the owner: « a better WhatsApp sharing text »): the invitation, the day, the place,
+    // what to do, the link — the organiser's to change before sending
+    var msg = S.shareMessage(doc, ctx, link, true), wa = function (t) { return 'https://wa.me/?text=' + encodeURIComponent(t); };
+    var h = '<p class="ed-lab">Partager</p>' +
+      '<label class="ed-field">Le message<textarea id="edShareMsg" rows="11" style="min-height:262px;font:400 15px/1.45 var(--ed-font)">' + esc(msg) + '</textarea></label>' +
+      '<div class="ed-row"><a class="ed-chip" id="edShareWa" style="display:inline-flex;align-items:center;text-decoration:none" target="_blank" rel="noopener" href="' + esc(wa(msg)) + '">Envoyer sur WhatsApp</a>' +
+      '<button type="button" class="ed-chip" data-share="copy-msg">Copier le message</button><button type="button" class="ed-chip" data-share="copy">Copier le lien</button></div>' +
+      '<p class="ed-help">Dans WhatsApp, le lien s’affiche avec la grande image de votre carte, « ' + esc(S.shareWords({ kind: ctx.kind, title: ctx.title }).title) + ' », la date et le lieu.</p>' +
       // the helpers (173): the poster, the check, the print
       '<p class="ed-lab">Une affiche à partager</p><div class="ed-row"><button type="button" class="ed-chip" data-poster="story">Statut WhatsApp (vertical)</button><button type="button" class="ed-chip" data-poster="carre">Publication (carrée)</button></div>' +
       '<p class="ed-lab">Avant d’envoyer</p><div class="ed-row"><button type="button" class="ed-chip" data-check>Vérifier ma carte</button><button type="button" class="ed-chip" data-print>Imprimer · PDF</button></div>' +
@@ -1090,8 +1097,12 @@
       '<p class="ed-lab">La carte classique</p><p style="margin:0 0 10px;font:400 13px/1.45 var(--ed-font);color:var(--ed-mute)">Votre carte d’avant Studio est gardée. Y revenir remet l’ancienne carte pour vos invités ; vos versions Studio restent ici.</p>' +
       '<div class="ed-row"><button type="button" class="ed-chip danger" data-classic>Revenir à la carte classique</button></div>';
     openSheet('Plus', h, function (box) {
+      // the message changed by the organiser: WhatsApp gets their words
+      var ta = box.querySelector('#edShareMsg'), wl = box.querySelector('#edShareWa');
+      if (ta && wl) ta.addEventListener('input', function () { wl.href = wa(ta.value); });
       box.addEventListener('click', function (e) {
         var t = e.target.closest('button'); if (!t) return;
+        if (t.getAttribute('data-share') === 'copy-msg') { var m = ta ? ta.value : msg; (navigator.clipboard ? navigator.clipboard.writeText(m) : Promise.reject()).then(function () { toast('Message copié.'); }, function () { if (ta) { ta.select(); } toast('Sélectionnez le message pour le copier.'); }); return; }
         if (t.hasAttribute('data-poster')) { makePoster(t.getAttribute('data-poster')); return; }
         if (t.hasAttribute('data-check')) { openCheck(); return; }
         if (t.hasAttribute('data-print')) {
@@ -1157,12 +1168,18 @@
   // The card's own picture for the street (177): drawn from the guests'
   // page after each save, and once on opening when the card has none — only
   // where the guests' page opens (published, or by its preview link).
+  // The link's picture drawn for it (the owner: « a better WhatsApp preview »): drawn once more on
+  // opening a card whose picture came before it (remembered on this phone once sent).
+  var LIEN = 'st-lien:' + (ctx.slug || ''), LIEN_V = '2';
+  var lienOld = function () { try { return localStorage.getItem(LIEN) !== LIEN_V; } catch (e) { return false; } };
   function cardPicture(wait) {
     if (!S.cardPicture || !(BOOT.published === true || ctx.preview)) return;
-    setTimeout(function () { S.cardPicture(ctx); }, wait);
+    setTimeout(function () {
+      S.cardPicture(ctx).then(function (key) { if (key) try { localStorage.setItem(LIEN, LIEN_V); } catch (e) { /* drawn again next time */ } });
+    }, wait);
   }
-  // the card's pictures (177, 180): drawn on opening when one is missing
-  if (BOOT.has_preview === false || BOOT.has_og === false) cardPicture(5000);
+  // the card's pictures (177, 180): drawn on opening when one is missing, or older than the link's own
+  if (BOOT.has_preview === false || BOOT.has_og === false || lienOld()) cardPicture(5000);
   var saving = false;
   document.getElementById('edSave').onclick = function () {
     if (saving) return;

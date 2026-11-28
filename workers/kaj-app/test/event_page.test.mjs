@@ -102,7 +102,8 @@ test("a card the server shows: the page under /cartes, the event in it, never ca
   assert.ok(html.includes('"title":"Inès & Thomas \\u003c3"'), "angle brackets escaped inside the script");
   assert.ok(html.includes('"preview":"f00dbabe"'), "the preview token kept for the RSVP");
   assert.ok(html.includes('"api":{"url":"https://x.supabase.co","key":"sb_publishable_test"}'), "the public key, for the RSVP");
-  assert.ok(html.includes('<meta property="og:title" content="Inès &amp; Thomas &lt;3">'), "og tags escaped");
+  assert.ok(html.includes('<meta property="og:title" content="Vous êtes invités au mariage d’Inès &amp; Thomas &lt;3">'), "og tags escaped");
+  assert.ok(html.includes('<meta property="og:description" content="Samedi 5 juin 2027 à 15 h · Villa Serena. Ouvrez l’invitation et confirmez votre présence.">'), "when, where, what to do");
   assert.ok(html.includes('<meta name="robots" content="noindex">'), "an invitation is not indexed");
   // event_public, then the card's ticket offer (161).
   assert.equal(asked.length, 2);

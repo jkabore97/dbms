@@ -374,3 +374,20 @@ html.st-env-on,html.st-env-on body{overflow:hidden}
 .st-env.is-gone .st-env-seal-bot{opacity:0;transition:opacity .16s ease}
 .st-env.is-gone .st-env-letter{transform:translateY(-34%) scale(1.45) rotate(1.6deg);opacity:0;transition:transform .9s cubic-bezier(.3,.6,.2,1),opacity .55s ease .3s}
 @media (prefers-reduced-motion:reduce){.st-env *,.st-env *::before,.st-env *::after{transition-duration:.01s!important;transition-delay:0s!important;animation:none!important}}
+/* the picture of a shared link (« ?lien=1 », 180): 1200 × 630, photographed by Studio (preview.js) —
+   the card's picture on the left, the invitation on its paper on the right, the seal between */
+html.st-lk-on,html.st-lk-on body{margin:0;width:1200px;height:630px;overflow:hidden;background:var(--st-back,#141414)}
+.st-lk-root{width:1200px;height:630px;min-height:0}
+.st-lk{position:relative;display:flex;width:1200px;height:630px;overflow:hidden;background:var(--st-back)}
+.st-lk-pic{flex:0 0 520px;background-size:cover;background-position:center}
+.st-lk-paper{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:44px 64px 44px 96px;text-align:center;
+  background:linear-gradient(160deg,rgba(255,255,255,.5),rgba(255,255,255,0) 45%,rgba(0,0,0,.03)),var(--st-paper);color:var(--st-ink)}
+.st-lk-paper::before{content:'';position:absolute;inset:22px 22px 22px 34px;border:2px solid color-mix(in srgb,var(--st-accent) 46%,transparent);pointer-events:none}
+.st-lk-paper::after{content:'';position:absolute;inset:31px 31px 31px 43px;border:1px solid color-mix(in srgb,var(--st-accent) 22%,transparent);pointer-events:none}
+.st-lk-k{margin:0 0 14px;font:600 23px/1.3 var(--st-body);letter-spacing:.3em;text-transform:uppercase;color:var(--st-a-paper)}
+.st-lk-names{margin:0;width:100%;font:400 104px/1.08 var(--st-script);color:var(--st-a-paper);overflow-wrap:anywhere}
+.st-lk-orn{display:block;width:200px;height:2px;margin:22px auto 24px;background:linear-gradient(90deg,transparent,var(--st-accent),transparent);opacity:.7}
+.st-lk-day{margin:0;font:500 38px/1.25 var(--st-display);color:var(--st-ink)}
+.st-lk-place{margin:8px 0 0;font:400 28px/1.3 var(--st-body);color:var(--st-ink);opacity:.78}
+.st-lk-seal{position:absolute;left:520px;top:50%;width:148px;height:148px;margin:-74px 0 0 -74px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.25))}
+.st-lk-seal .st-env-seal{position:absolute;inset:0;width:100%;height:100%}

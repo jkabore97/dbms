@@ -242,6 +242,68 @@
   }
   S.facts = facts;
 
+  // ---------------------------------------------------------------- sharing
+  // What a shared card says (the owner's screenshot of another invitation on
+  // WhatsApp): « Vous êtes invités au mariage de … », the day, the place,
+  // what to do. The same sentences as the link's preview (the site Worker's
+  // shareWords) and the app's message (eventShareMessage).
+  var INVITE_TO = { mariage: 'au mariage', dot: 'à la dot', anniversaire: 'à l’anniversaire', bapteme: 'au baptême', naissance: 'à célébrer la naissance', retraite: 'au départ à la retraite' };
+  // a title that already says the occasion keeps its words: « Les 30 ans de Rokia » → « aux 30 ans de Rokia »
+  var SAID = [
+    [/^(?:le\s+)?mariage\b\s*/i, 'au mariage'], [/^(?:la\s+)?dot\b\s*/i, 'à la dot'], [/^(?:les\s+)?fian[cç]ailles\b\s*/i, 'aux fiançailles'],
+    [/^(?:l[’']\s*)?anniversaire\b\s*/i, 'à l’anniversaire'], [/^(?:le\s+)?bapt[eê]me\b\s*/i, 'au baptême'],
+    [/^(?:la\s+)?d[ée]nomination\b\s*/i, 'à la dénomination'], [/^(?:le\s+)?d[ée]part\s+[àa]\s+la\s+retraite\b\s*/i, 'au départ à la retraite']
+  ];
+  function ofName(n) { return /^[aeiouyàâäéèêëîïôöùûüœæ]/i.test(n) ? 'd’' + n : 'de ' + n; }
+  function inviteHead(kind, name) {
+    var y = /^les\s+(\d+)\s+ans\b\s*(.*)$/i.exec(name);
+    if (y) return 'Vous êtes invités aux ' + y[1] + ' ans' + (y[2] ? ' ' + y[2] : '');
+    for (var i = 0; i < SAID.length; i++) {
+      if (!SAID[i][0].test(name)) continue;
+      var rest = name.replace(SAID[i][0], '');
+      return 'Vous êtes invités ' + SAID[i][1] + (rest ? ' ' + (/^(?:de|du|des)\s|^d[’']/i.test(rest) ? rest : ofName(rest)) : '');
+    }
+    return INVITE_TO[kind] ? 'Vous êtes invités ' + INVITE_TO[kind] + ' ' + ofName(name) : null;
+  }
+  // « Samedi 19 décembre 2026 à 14 h »
+  function dayLine(date, time) {
+    var p = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || ''); if (!p) return '';
+    var d = new Date(Date.UTC(+p[1], +p[2] - 1, +p[3])), s = DAYS[d.getUTCDay()] + ' ' + (+p[3] === 1 ? '1er' : +p[3]) + ' ' + MONTHS[+p[2] - 1] + ' ' + p[1];
+    var t = /^(\d{1,2}):(\d{2})/.exec(time || ''); if (t) s += ' à ' + (+t[1]) + ' h' + (t[2] === '00' ? '' : ' ' + t[2]);
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+  S.shareWords = function (o) {
+    var name = String(o.title || '').replace(/\s+/g, ' ').trim(), head;
+    if (o.kind === 'hommage') head = !name ? 'Hommage' : /^hommage\b/i.test(name) ? name : 'Hommage à ' + name;
+    else if (o.kind === 'diplome') head = 'Vous êtes invités à la remise de diplômes' + (name ? ' · ' + name : '');
+    else head = (name && inviteHead(o.kind, name)) || (name ? 'Vous êtes invités : ' + name : 'Vous êtes invités');
+    var open = o.envelope ? 'Ouvrez l’enveloppe' : 'Ouvrez l’invitation';
+    var act = o.cancelled ? '' : o.tickets ? open + ' et réservez vos billets' : o.kind === 'hommage' ? 'Le programme et les informations sur la carte' : open + (o.rsvp !== false ? ' et confirmez votre présence' : '');
+    return { title: head, day: dayLine(o.date, o.time), place: String(o.place || '').trim(), act: act };
+  };
+  // The guests can still answer on this card: the answers on, its « Je viendrai » shown and not closed.
+  function canAnswer(doc, ctx) {
+    if (ctx.rsvp_on === false) return false;
+    var b = (doc && doc.blocks || []).filter(function (x) { return x && x.type === 'rsvp'; })[0];
+    return !!b && !b.hidden && !rsvpClosed(b.props, ctx.tz);
+  }
+  function shareOf(doc, ctx) {
+    return S.shareWords({ kind: ctx.kind, title: ctx.title, date: ctx.date, time: ctx.time, place: ctx.place, cancelled: ctx.cancelled === true,
+      rsvp: canAnswer(doc, ctx), tickets: ctx.tickets === true, envelope: !!(doc && doc.theme && doc.theme.intro === 'enveloppe') });
+  }
+  var KIND_MARK = { mariage: '💍', dot: '💐', anniversaire: '🎂', bapteme: '🕊️', naissance: '👶', diplome: '🎓', gala: '🥂', inauguration: '🎀', concert: '🎶', culture: '🎭', conference: '🎤', retraite: '🎉', hommage: '🕊️' };
+  // The message itself, ready for WhatsApp: the sentence (in bold there, *…*), the day, the place, what to do, the link.
+  S.shareMessage = function (doc, ctx, link, bold) {
+    var w = shareOf(doc, ctx), nb = ' ';
+    var lines = [(KIND_MARK[ctx.kind] || '✨') + ' ' + (bold ? '*' + w.title + '*' : w.title) + (ctx.kind === 'hommage' ? '' : nb + '!'), ''];
+    if (ctx.cancelled === true) lines.push('Événement annulé', '');
+    if (w.day) lines.push('📅 ' + w.day);
+    if (w.place) lines.push('📍 ' + w.place);
+    if (w.day || w.place) lines.push('');
+    lines.push('💌 ' + (w.act || 'L’invitation') + nb + ':', link);
+    return lines.join('\n');
+  };
+
   // --------------------------------------------------------------- pictures
   // the street's event pictures (174), made for Marakaj, first in the bank (the owner: « add the
   // pictures you generated in this list »)
@@ -836,11 +898,11 @@
       if (yt && !yt.querySelector('iframe')) { yt.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(yt.getAttribute('data-yt')) + '?autoplay=1&rel=0" title="Vidéo" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'; return; }
       var sh = e.target.closest('[data-share]');
       if (sh && !ctx.editing) {
+        // the guest passes it on with the card's own invitation (the link inside, the preview made from it)
         var link = location.origin + '/e/' + encodeURIComponent(ctx.slug || '');
-        var said = (doc.meta && doc.meta.title) || ctx.title || 'Notre invitation';
         var beacon = function () { if (ctx.slug && !ctx.demo) try { navigator.sendBeacon('/e/' + encodeURIComponent(ctx.slug) + '/partage'); } catch (x) {} };
-        if (navigator.share) navigator.share({ title: said, text: said, url: link }).then(beacon, function () {});
-        else { beacon(); location.href = 'https://wa.me/?text=' + encodeURIComponent(said + ' ' + link); }
+        if (navigator.share) navigator.share({ title: shareOf(doc, ctx).title, text: S.shareMessage(doc, ctx, link, false) }).then(beacon, function () {});
+        else { beacon(); location.href = 'https://wa.me/?text=' + encodeURIComponent(S.shareMessage(doc, ctx, link, true)); }
       }
       var mu = e.target.closest('[data-music]');
       if (mu) { var au = mu._a || (mu._a = new Audio(mu.getAttribute('data-music'))); if (au.paused) { au.play(); mu.querySelector('span').textContent = 'Pause'; } else { au.pause(); mu.querySelector('span').textContent = 'Écouter'; } }
@@ -1253,6 +1315,8 @@
   S.intro = function (root, doc, ctx) {
     var th = doc.theme || {};
     if (th.intro !== 'enveloppe' || ctx.editing) return;
+    // the card's picture for the street and the app (« vitrine=1 »): the card itself, not its envelope
+    if (/[?&]vitrine=1/.test(location.search)) return;
     var seen = 'st-open:' + (ctx.slug || '');
     try { if (sessionStorage.getItem(seen)) return; } catch (e) { /* no memory: the envelope each time */ }
     var f = facts(ctx), names = String(ctx.title || '').replace(/&amp;/g, '&'), mark = th.seal || initials(names);
@@ -1263,7 +1327,8 @@
     var table = dark ? mix(c.back, '#000000', 0.15) : mix(c.back, c.ink, 0.07);
     var rnd = seeded(mark + '|' + (ctx.slug || '')), dpr = Math.min(3, window.devicePixelRatio || 1);
     var tex = { grain: envGrain(rnd, 128), liner: envLiner(c, Math.round(34 * dpr)), linen: envLinen(rnd, 180) };
-    var blob = sealBlob(rnd), crack = sealCrack(rnd);
+    // the seal from its own draw: the same shape on the envelope and on the link's picture
+    var sr = seeded(mark + '|' + (ctx.slug || '') + '|sceau'), blob = sealBlob(sr), crack = sealCrack(sr);
     var el = document.createElement('div');
     el.className = 'st-env';
     el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', 'Ouvrir l’invitation');
@@ -1335,6 +1400,58 @@
         if (ctl) live.push({ key: w.key, el: w.el, ctl: ctl });
       });
     }, function () { /* no scene: the block keeps its colours */ });
+  };
+  // The picture of a shared link (180), drawn for it (the owner's screenshot
+  // of another invitation on WhatsApp): 1200 × 630, the card's own picture on
+  // the left — its cover's photo, else its film's first picture, else its
+  // first photo, else its kind's — the invitation on its paper on the right,
+  // the wax seal between them when the card opens on its envelope. Studio
+  // photographs it (preview.js, « ?lien=1 ») and sends it as the link's picture.
+  var LINK_KICKER = { mariage: 'Invitation au mariage', dot: 'Invitation à la dot', anniversaire: 'Invitation à l’anniversaire', bapteme: 'Invitation au baptême',
+    naissance: 'Naissance', diplome: 'Remise de diplômes', inauguration: 'Inauguration', concert: 'Concert', conference: 'Conférence', retraite: 'Départ à la retraite', hommage: 'En hommage' };
+  function linkPicture(doc, ctx) {
+    var blocks = (doc && doc.blocks) || [], cover = blocks.filter(function (b) { return b && b.type === 'cover' && !b.hidden; })[0], found = '';
+    if (cover) {
+      var st = cover.style || {};
+      found = picSrc((cover.props || {}).photo, ctx, 1200);
+      if (!found && st.bg === 'film' && FILM[st.film]) found = FILM[st.film].poster;
+    }
+    var walk = function (v, d) {
+      if (found || !v || typeof v !== 'object' || d > 5) return;
+      if (!Array.isArray(v) && (v.key || v.stock)) { found = picSrc(v, ctx, 1200); if (found) return; }
+      (Array.isArray(v) ? v : Object.keys(v).map(function (k) { return v[k]; })).forEach(function (x) { walk(x, d + 1); });
+    };
+    blocks.forEach(function (b) { if (b && !b.hidden) walk(b.props, 0); });
+    return found || '/cartes/img/' + (STOCK.indexOf('fete-' + ctx.kind) >= 0 ? 'fete-' + ctx.kind : 'fete-autre') + '.jpg';
+  }
+  S.linkCard = function (root, doc, ctx) {
+    var th = doc.theme || {}, c = colorsOf(th);
+    root.classList.add('st-root', 'st-lk-root');
+    document.documentElement.classList.add('st-lk-on');
+    S.applyTheme(root, th);
+    var cover = (doc.blocks || []).filter(function (b) { return b && b.type === 'cover' && !b.hidden; })[0];
+    var names = String((cover && cover.props && cover.props.names) || ctx.title || '').replace(/&amp;/g, '&').trim();
+    var day = dayLine(ctx.date, null), hour = hourText(ctx.time).replace(/ /g, ' ');
+    var seal = '';
+    if (th.intro === 'enveloppe') {
+      var mark = th.seal || initials(names), r = seeded(mark + '|' + (ctx.slug || '') + '|sceau');
+      seal = '<div class="st-lk-seal">' + sealSvg(sealBlob(r), sealCrack(r), mark, c, 'link') + '</div>';
+    }
+    root.innerHTML = '<div class="st-lk"><div class="st-lk-pic" style="background-image:url(\'' + esc(cssUrl(linkPicture(doc, ctx))) + '\')"></div>' +
+      '<div class="st-lk-paper"><p class="st-lk-k">' + esc(th.introKicker || LINK_KICKER[ctx.kind] || 'Invitation') + '</p>' +
+      '<p class="st-lk-names">' + esc(names) + '</p><i class="st-lk-orn"></i>' +
+      (day ? '<p class="st-lk-day">' + esc(day + (hour ? ' · ' + hour : '')) + '</p>' : '') +
+      (ctx.place ? '<p class="st-lk-place">' + esc(ctx.place) + '</p>' : '') + '</div>' + seal + '</div>';
+    // the names as large as the paper allows, two lines at most
+    var fit = function () {
+      var n = root.querySelector('.st-lk-names'), s = 104;
+      if (!n) return;
+      n.style.fontSize = s + 'px';
+      while (s > 44 && (n.scrollHeight > 236 || n.scrollWidth > n.clientWidth + 1)) { s -= 4; n.style.fontSize = s + 'px'; }
+      root.setAttribute('data-ready', '1');
+    };
+    fit();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   };
   // Everything at once: the guests' page.
   S.mount = function (root, doc, ctx) {
