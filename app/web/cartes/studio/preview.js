@@ -156,6 +156,30 @@
       im.src = url;
     });
   }
+  // The link's picture as a JPEG small enough for WhatsApp, which leaves out a link's picture much
+  // over 300 KB: the capture tool gives a PNG whatever it is asked (a megabyte with a photo in it) —
+  // redrawn on a canvas and compressed, less the larger it comes out.
+  function asJpeg(blob, W, H) {
+    return new Promise(function (ok, no) {
+      var url = URL.createObjectURL(blob), im = new Image();
+      im.onload = function () {
+        var c = document.createElement('canvas'); c.width = W; c.height = H;
+        c.getContext('2d').drawImage(im, 0, 0, W, H);
+        URL.revokeObjectURL(url);
+        var q = [0.86, 0.78, 0.68, 0.58], i = 0;
+        (function next() {
+          c.toBlob(function (b) {
+            if (!b) { no(new Error('vide')); return; }
+            if (b.size > 280000 && ++i < q.length) { next(); return; }
+            ok(b);
+          }, 'image/jpeg', q[i]);
+        })();
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); no(new Error('image')); };
+      im.src = url;
+    });
+  }
+  S._asJpeg = asJpeg;
   function sendOg(ctx, blob) {
     return fetch(ctx.uploads + '/v1/events/' + encodeURIComponent(ctx.slug) + '/og?modifier=' + encodeURIComponent(ctx.edit), {
       method: 'POST', headers: { 'Content-Type': 'image/jpeg' }, body: blob
@@ -182,7 +206,7 @@
     return shoot(ctx, PHONE).then(function (blob) {
       return send(ctx, blob).then(function (r) {
         // the wide one for a shared link (180): drawn for it (« lien=1 »); failing that, the card over its own blur
-        return shoot(ctx, LINK).catch(function () { return banner(blob); })
+        return shoot(ctx, LINK).then(function (b) { return asJpeg(b, LINK.w, LINK.h); }).catch(function () { return banner(blob); })
           .then(function (b) { return sendOg(ctx, b); }).then(function () { return r; }, function () { return r; });
       });
     }).then(function (r) { return r && r.key || null; }, function (e) { if (e && e.message === 'caché') later(ctx); return null; })
