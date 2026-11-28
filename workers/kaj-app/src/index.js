@@ -233,7 +233,7 @@ async function serve(request, env, ctx) {
     // an iPhone plays no video whose server ignores « Range » — and the
     // assets binding answers the whole file; the part is cut here.
     if (MEDIA.test(url.pathname) && (request.method === "GET" || request.method === "HEAD")) {
-      return ranged(request, await env.ASSETS.fetch(request));
+      return ranged(request, env);
     }
     const shell = cacheFor(url.pathname, await env.ASSETS.fetch(request));
     // An address the app has no page for (the owner: failed pages show
@@ -301,8 +301,22 @@ const ALWAYS_ASK = new Set([
 ]);
 
 // The cards' films and songs, answered in parts (« Range ») when asked so.
+// The file is asked of the assets binding plainly, without the phone's own
+// conditions, and those are answered here. A phone that kept a film (a day)
+// asks « changed? » (If-None-Match); the binding answered « not modified »,
+// which read here as « not found »: the phone got « Introuvable. » for its
+// film and said « Format error » — on a second visit, every film and song it
+// had kept stood still or silent (the owner's diagnostics, 28 November:
+// three films of four, the fourth not yet kept). Now: the same file →
+// « not modified », the phone plays its own copy; a part asked « if still
+// this file » (If-Range) of another → the whole file.
 const MEDIA = /^\/cartes\/(films|musique)\/[a-z0-9-]+\.(mp4|mp3)$/;
-async function ranged(request, res) {
+function sameTag(a, b) {
+  const n = (t) => String(t || "").trim().replace(/^W\//, "");
+  return !!a && !!b && n(a) === n(b);
+}
+async function ranged(request, env) {
+  const res = await env.ASSETS.fetch(new Request(request.url, { method: "GET" }));
   const type = res.headers.get("Content-Type") || "";
   if (res.status !== 200 || type.startsWith("text/html")) {
     return new Response("Introuvable.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
@@ -310,7 +324,15 @@ async function ranged(request, res) {
   const headers = new Headers(res.headers);
   headers.set("Accept-Ranges", "bytes");
   headers.set("Cache-Control", "public, max-age=86400");
-  const m = /^bytes=(\d*)-(\d*)$/.exec((request.headers.get("Range") || "").trim());
+  const etag = res.headers.get("ETag");
+  const kept = request.headers.get("If-None-Match");
+  if (etag && kept && (kept.trim() === "*" || kept.split(",").some((t) => sameTag(t, etag)))) {
+    return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": "public, max-age=86400", "Accept-Ranges": "bytes" } });
+  }
+  let range = (request.headers.get("Range") || "").trim();
+  const ifRange = request.headers.get("If-Range");
+  if (ifRange && !sameTag(ifRange, etag)) range = "";
+  const m = /^bytes=(\d*)-(\d*)$/.exec(range);
   if (!m || (m[1] === "" && m[2] === "")) {
     return new Response(request.method === "HEAD" ? null : res.body, { status: 200, headers });
   }
