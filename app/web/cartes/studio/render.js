@@ -1043,42 +1043,268 @@
     });
   };
 
-  // The envelope (theme.intro 'enveloppe'): the card arrives sealed — the
-  // initials on a wax seal, the names, « Touchez pour ouvrir »; a touch
-  // breaks the seal, the flap opens, the letter rises and the card is there,
-  // its music started by that same touch when it has one. Once per visit.
+  // The envelope (theme.intro 'enveloppe'): the card arrives sealed, as paper
+  // does — the back of an envelope lying on linen: its side and bottom flaps
+  // folded in, the top flap closed by a wax seal, the initials pressed into
+  // the wax. A touch breaks the seal along the flap's edge, the flap turns
+  // over on its lining, the letter slides out and comes forward into the
+  // card, whose music that same touch starts when it has one. Once per
+  // visit, never in the editor. Drawn in the theme's colours, at the phone's
+  // own pixel size; the seal keeps its shape from one visit to the next.
   function initials(title) {
     var two = String(title || '').replace(/&amp;/g, '&').split(/\s*(?:&|\bet\b)\s*/i).filter(Boolean);
     return two.length > 1 ? (two[0].trim()[0] || '') + '&' + (two[1].trim()[0] || '') : (two[0] || '').trim().slice(0, 2);
   }
   S.initials = initials;
+  // the envelope's frame: 300 × 194; its top flap closes down to 116
+  var EW = 300, EH = 194, EF = 116;
+  var FLAP = 'M0 0L300 0L158 112Q150 118 142 112Z';
+  function seeded(str) {   // mulberry32, from a word
+    var a = 7; for (var i = 0; i < str.length; i++) a = (Math.imul(a ^ str.charCodeAt(i), 2654435761) + i) | 0;
+    return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function canvasOf(w, h) { var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(w)); cv.height = Math.max(1, Math.round(h)); return cv; }
+  // the paper's grain, a tile in CSS pixels: soft clouds (the felt of
+  // cotton paper), a fine tooth of light and dark specks, a few fibres
+  function envGrain(rnd, n) {
+    var cv = canvasOf(n, n), g = cv.getContext('2d');
+    var m = 9, sm = canvasOf(m + 2, m + 2), sg = sm.getContext('2d'), sd = sg.createImageData(m + 2, m + 2), vals = [];
+    for (var j = 0; j < m * m; j++) vals.push(rnd());
+    for (var yy = 0; yy < m + 2; yy++) for (var xx = 0; xx < m + 2; xx++) {   // wrapped by one cell: the clouds tile
+      var v0 = vals[((yy + m - 1) % m) * m + ((xx + m - 1) % m)], o = (yy * (m + 2) + xx) * 4;
+      sd.data[o] = v0 > 0.5 ? 255 : 110; sd.data[o + 1] = v0 > 0.5 ? 255 : 88; sd.data[o + 2] = v0 > 0.5 ? 255 : 64;
+      sd.data[o + 3] = Math.round(Math.abs(v0 - 0.5) * 2 * 9);
+    }
+    sg.putImageData(sd, 0, 0);
+    g.imageSmoothingEnabled = true; g.drawImage(sm, 1, 1, m, m, 0, 0, n, n);
+    var im = g.getImageData(0, 0, n, n), d = im.data;
+    for (var i = 0; i < d.length; i += 4) {   // the tooth, over the clouds: warm specks, never grey
+      var v = rnd(), B = Math.abs(v - 0.5) * 2 * 15 / 255, A = d[i + 3] / 255, out = A + B * (1 - A), lt = v > 0.5;
+      if (out > 0) {
+        d[i] = ((lt ? 255 : 96) * B + d[i] * A * (1 - B)) / out; d[i + 1] = ((lt ? 255 : 74) * B + d[i + 1] * A * (1 - B)) / out; d[i + 2] = ((lt ? 255 : 52) * B + d[i + 2] * A * (1 - B)) / out;
+      }
+      d[i + 3] = Math.round(out * 255);
+    }
+    g.putImageData(im, 0, 0);
+    g.lineCap = 'round';
+    for (var k = 0; k < n / 3; k++) {
+      var x = rnd() * n, y = rnd() * n, a = rnd() * 6.283, l = n * (0.03 + rnd() * 0.08), dark = rnd() > 0.45;
+      g.strokeStyle = (dark ? 'rgba(110,85,60,' : 'rgba(255,255,255,') + (0.04 + rnd() * 0.05).toFixed(3) + ')';
+      g.lineWidth = 0.5 + rnd() * 0.7;
+      // drawn again across the tile's edges when it reaches them
+      var oxs = [0].concat(x < l ? [n] : [], x > n - l ? [-n] : []), oys = [0].concat(y < l ? [n] : [], y > n - l ? [-n] : []);
+      for (var i1 = 0; i1 < oxs.length; i1++) for (var i2 = 0; i2 < oys.length; i2++) {
+        var ox = oxs[i1], oy = oys[i2];
+        g.beginPath(); g.moveTo(x + ox, y + oy);
+        g.quadraticCurveTo(x + ox + Math.cos(a + 0.5) * l * 0.5, y + oy + Math.sin(a + 0.5) * l * 0.5, x + ox + Math.cos(a) * l, y + oy + Math.sin(a) * l); g.stroke();
+      }
+    }
+    return cv;
+  }
+  // the table's linen: a fine weave, each thread a little uneven, a few
+  // thicker ones — faint, a cloth and not a grid
+  function envLinen(rnd, n) {
+    var cv = canvasOf(n, n), g = cv.getContext('2d'), im = g.createImageData(n, n), d = im.data, row = [], col = [], x, y;
+    for (y = 0; y < n; y++) row.push(0.012 + rnd() * 0.024);
+    for (x = 0; x < n; x++) col.push(x % 2 ? 0 : 0.015 + rnd() * 0.03);
+    for (var k = 0; k < n / 8; k++) {   // the thicker threads: a darker run along a row
+      var p = Math.floor(rnd() * n), q = Math.floor(rnd() * n), l = 6 + Math.floor(rnd() * 26), a0 = 0.03 + rnd() * 0.03;
+      for (var s = 0; s < l; s++) { var o0 = (p * n + (q + s) % n) * 4; d[o0] = 90; d[o0 + 1] = 70; d[o0 + 2] = 50; d[o0 + 3] = a0 * 255; }
+    }
+    for (y = 0; y < n; y++) for (x = 0; x < n; x++) {
+      var o = (y * n + x) * 4; if (d[o + 3]) continue;
+      var dk = row[y] * (0.6 + 0.8 * rnd()), lt = col[x];
+      if (lt > dk) { d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = lt * 255; } else { d[o] = 90; d[o + 1] = 70; d[o + 2] = 50; d[o + 3] = dk * 255; }
+    }
+    g.putImageData(im, 0, 0);
+    return cv;
+  }
+  // a texture as a CSS background, encoded away from the page's own work
+  // (a little after the envelope appears: the linen and the letter's grain are faint)
+  function envCss(el, name, cv) {
+    try {
+      if (cv.toBlob && window.URL && URL.createObjectURL) {
+        cv.toBlob(function (bl) {
+          if (!bl || !el.isConnected) return;
+          var u = URL.createObjectURL(bl); (el._urls = el._urls || []).push(u); el.style.setProperty(name, 'url(' + u + ')');
+        });
+      } else el.style.setProperty(name, 'url(' + cv.toDataURL('image/png') + ')');
+    } catch (e) { /* no texture: the plain colour */ }
+  }
+  // the lining: small flowers printed in a lighter tone of the accent
+  function envLiner(c, s) {
+    var cv = canvasOf(s, s), g = cv.getContext('2d'), u = s / 40;
+    g.fillStyle = c.accent; g.fillRect(0, 0, s, s);
+    var petal = mix(c.accent, c.paper, 0.3), heart = mix(c.accent, c.paper, 0.62), leaf = mix(c.accent, c.paper, 0.18);
+    function flower(x, y, r, rot) {
+      g.save(); g.translate(x * u, y * u); g.rotate(rot); g.fillStyle = petal;
+      for (var i = 0; i < 5; i++) { g.rotate(1.2566); g.beginPath(); g.ellipse(0, -r * u * 0.6, r * u * 0.34, r * u * 0.56, 0, 0, 6.2832); g.fill(); }
+      g.fillStyle = heart; g.beginPath(); g.arc(0, 0, r * u * 0.22, 0, 6.2832); g.fill(); g.restore();
+    }
+    function sprig(x, y, rot) {
+      g.save(); g.translate(x * u, y * u); g.rotate(rot); g.fillStyle = leaf;
+      g.beginPath(); g.ellipse(-2.2 * u, 0, 2.4 * u, 1 * u, 0.5, 0, 6.2832); g.fill();
+      g.beginPath(); g.ellipse(2.2 * u, 0, 2.4 * u, 1 * u, -0.5, 0, 6.2832); g.fill(); g.restore();
+    }
+    [[0, 0], [40, 0], [0, 40], [40, 40], [20, 20]].forEach(function (p, i) { flower(p[0], p[1], 6.2, i === 4 ? -0.25 : 0.3); });
+    [[20, 0], [20, 40], [0, 20], [40, 20]].forEach(function (p, i) { sprig(p[0], p[1], i < 2 ? 0 : 1.5708); });
+    return cv;
+  }
+  // the wax seal: an uneven round of wax, lit from the top left, its field
+  // pressed by the stamp, the initials standing in it; drawn twice — whole
+  // until the touch, then cut along a jagged crack that follows the flap's
+  // edge: the top piece rides on the flap, the other stays on the envelope
+  function sealCrack(rnd) {   // the flap's edge across the seal (seal units: the seal's centre at 32 32, the flap's tip at 32 39)
+    var pts = [];
+    for (var x = 64; x >= -0.1; x -= 2.6) {
+      var y = x >= 40 ? 36 - (x - 40) * 0.7887 : x <= 24 ? 36 - (24 - x) * 0.7887 : 36 + 3 * (1 - Math.pow((x - 32) / 8, 2));
+      pts.push(x.toFixed(2) + ' ' + (y + (rnd() - 0.5) * 1.7).toFixed(2));
+    }
+    return 'M-118 -76L182 -76L' + pts.join('L') + 'Z';
+  }
+  function sealSvg(blob, crack, text, c, part) {
+    var id = 'st-env-' + part, lt = mix(c.accent, '#ffffff', 0.3), dk = mix(c.accent, '#000000', 0.42);
+    var cut = part === 'top' ? crack : 'M-200 -200H264V264H-200Z' + crack;
+    var size = text.length <= 3 ? 18.5 : text.length <= 5 ? 13 : 9.5;
+    var edge = function (fid, dx, a, b) {   // a pressed (or raised) edge: shadow on one side, light on the other
+      return '<filter id="' + id + fid + '" x="-20%" y="-20%" width="140%" height="140%">' +
+        '<feOffset in="SourceAlpha" dx="' + dx + '" dy="' + dx + '" result="o1"/><feComposite in="SourceAlpha" in2="o1" operator="out" result="e1"/>' +
+        '<feGaussianBlur in="e1" stdDeviation=".35" result="b1"/><feFlood flood-color="' + a + '" flood-opacity=".72"/><feComposite in2="b1" operator="in" result="s1"/>' +
+        '<feOffset in="SourceAlpha" dx="' + (-dx) + '" dy="' + (-dx) + '" result="o2"/><feComposite in="SourceAlpha" in2="o2" operator="out" result="e2"/>' +
+        '<feGaussianBlur in="e2" stdDeviation=".35" result="b2"/><feFlood flood-color="' + b + '" flood-opacity=".6"/><feComposite in2="b2" operator="in" result="s2"/>' +
+        '<feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="s1"/><feMergeNode in="s2"/></feMerge></filter>';
+    };
+    return '<svg class="st-env-seal st-env-seal-' + part + '" viewBox="0 0 64 64" aria-hidden="true">' +
+      '<defs><radialGradient id="' + id + 'g" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="' + lt + '"/><stop offset=".5" stop-color="' + c.accent + '"/><stop offset="1" stop-color="' + dk + '"/></radialGradient>' +
+      '<filter id="' + id + 'r" x="-25%" y="-25%" width="150%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="h"/>' +
+        '<feSpecularLighting in="h" surfaceScale="3.4" specularConstant=".8" specularExponent="16" lighting-color="#ffffff" result="sp"><feDistantLight azimuth="235" elevation="40"/></feSpecularLighting>' +
+        '<feComposite in="sp" in2="SourceAlpha" operator="in" result="spc"/><feComposite in="SourceGraphic" in2="spc" operator="arithmetic" k1="0" k2="1" k3=".55" k4="0"/></filter>' +
+      '<filter id="' + id + 's" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3"/></filter>' +
+      edge('p', 0.9, '#000000', '#ffffff') + edge('u', -0.7, '#000000', '#ffffff') +
+      '<clipPath id="' + id + 'c"><path clip-rule="evenodd" d="' + cut + '"/></clipPath></defs>' +
+      // the top piece is always cut; the other is the whole seal until the touch (no seam before the crack)
+      '<g class="st-env-wax"' + (part === 'top' ? ' clip-path="url(#' + id + 'c)"' : '') + '>' +
+      '<path d="' + blob + '" fill="#000" opacity=".32" transform="translate(1 2)" filter="url(#' + id + 's)"/>' +
+      '<path d="' + blob + '" fill="url(#' + id + 'g)" filter="url(#' + id + 'r)"/>' +
+      '<circle cx="32" cy="32" r="16.6" fill="' + mix(c.accent, '#000000', 0.2) + '" filter="url(#' + id + 'p)"/>' +
+      '<circle cx="32" cy="32" r="14.4" fill="none" stroke="' + mix(c.accent, '#ffffff', 0.1) + '" stroke-width=".8" filter="url(#' + id + 'u)"/>' +
+      '<text x="32" y="33" text-anchor="middle" dominant-baseline="central" font-size="' + size + '" fill="' + mix(c.accent, '#ffffff', 0.1) + '" filter="url(#' + id + 'u)" style="font-family:var(--st-script)">' + esc(text) + '</text>' +
+      '</g></svg>';
+  }
+  function sealBlob(rnd) {
+    var R = 24.5, ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28], drips = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28], pts = [];
+    for (var i = 0; i < 90; i++) {
+      var t = i / 90 * 6.2832, r = R * (1 + 0.028 * Math.sin(3 * t + ph[0]) + 0.02 * Math.sin(5 * t + ph[1]) + 0.012 * Math.sin(11 * t + ph[2]));
+      for (var k = 0; k < drips.length; k++) { var dd = Math.atan2(Math.sin(t - drips[k]), Math.cos(t - drips[k])); r += R * (0.05 + 0.025 * k) * Math.exp(-dd * dd / 0.018); }
+      pts.push((32 + r * Math.cos(t)).toFixed(2) + ' ' + (32 + r * Math.sin(t)).toFixed(2));
+    }
+    return 'M' + pts.join('L') + 'Z';
+  }
+  // the paper: the envelope's flaps, its inside and the flap's lining, drawn
+  // on canvases at the box's size (again if the phone turns)
+  function envDraw(el, c, tex) {
+    var box = el.querySelector('.st-env-box'), w = box.clientWidth;
+    if (!w) return;
+    el.style.setProperty('--env-w', w + 'px');   // the letter's words sized by the envelope, whatever the screen
+    var dpr = Math.min(3, window.devicePixelRatio || 1), k = w * dpr / EW;
+    var pap = c.envPaper, light = mix(pap, '#ffffff', 0.35), dark = mix(pap, '#000000', 0.07);
+    function ctxOf(sel, fh) {
+      var cv = el.querySelector(sel); cv.width = Math.round(w * dpr); cv.height = Math.round(w * fh / EW * dpr);
+      var g = cv.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); return g;
+    }
+    function grainOver(g, p) {   // the grain, a CSS pixel to its speck whatever the envelope's size
+      g.save(); g.clip(p); g.setTransform(1, 0, 0, 1, 0, 0);
+      var pat = g.createPattern(tex.grain, 'repeat');
+      if (pat.setTransform && window.DOMMatrix) pat.setTransform(new DOMMatrix().scale(dpr));
+      g.fillStyle = pat; g.fillRect(0, 0, g.canvas.width, g.canvas.height); g.restore();
+    }
+    function fill(g, p, x0, y0, x1, y1, a, b) { var gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fill(p); }
+    function edge(g, d, o) { g.save(); g.lineWidth = 0.7; g.strokeStyle = 'rgba(255,255,255,' + o + ')'; g.stroke(new Path2D(d)); g.restore(); }
+    // the inside, seen once the flap is open: the lining down to the letter, then shade
+    var gi = ctxOf('.st-env-c-in', EH), inside = new Path2D('M0 0H300V194H0Z');
+    fill(gi, inside, 0, 0, 0, EH, mix(pap, '#000000', 0.1), mix(pap, '#000000', 0.2));
+    var lin = new Path2D('M7 0H293V150H7Z');
+    gi.save(); gi.clip(lin); gi.setTransform(1, 0, 0, 1, 0, 0); gi.fillStyle = gi.createPattern(tex.liner, 'repeat'); gi.fillRect(0, 0, gi.canvas.width, gi.canvas.height); gi.restore();
+    fill(gi, inside, 0, 0, 0, EH, 'rgba(0,0,0,0)', 'rgba(0,0,0,.35)');
+    // the pocket: the two side flaps, the bottom flap over them, each with its light
+    var gp = ctxOf('.st-env-c-pocket', EH);
+    var L = new Path2D('M0 0L143 101Q150 106 143 111L0 194Z'), R = new Path2D('M300 0L157 101Q150 106 157 111L300 194Z');
+    var B = new Path2D('M0 194L137 98Q150 89 163 98L300 194Z');
+    gp.save(); gp.shadowColor = 'rgba(0,0,0,.22)'; gp.shadowBlur = 5 * k; gp.shadowOffsetX = 0.8 * k; gp.shadowOffsetY = 1.6 * k;
+    fill(gp, L, 0, 0, 150, 106, light, pap); fill(gp, R, 300, 0, 150, 106, pap, dark); gp.restore();
+    grainOver(gp, L); grainOver(gp, R);
+    gp.save(); gp.shadowColor = 'rgba(0,0,0,.2)'; gp.shadowBlur = 6 * k; gp.shadowOffsetX = 1.2 * k; gp.shadowOffsetY = -0.6 * k;
+    fill(gp, B, 0, 90, 0, 194, mix(pap, '#ffffff', 0.2), mix(pap, '#000000', 0.04)); gp.restore();
+    grainOver(gp, B);
+    edge(gp, 'M0.5 0.5L143 101.5', 0.55); edge(gp, 'M157 101.5L299.5 0.5', 0.35); edge(gp, 'M0.5 193.5L137 98.5Q150 89.5 163 98.5L299.5 193.5', 0.6);
+    gp.save(); gp.lineWidth = 1; gp.strokeStyle = 'rgba(0,0,0,.09)'; gp.strokeRect(0.5, 0.5, EW - 1, EH - 1); gp.restore();
+    // the top flap's shadow on the pocket (gone as it opens)
+    var gs = ctxOf('.st-env-c-shade', EH), F = new Path2D(FLAP);
+    gs.save(); gs.translate(-1000, 0); gs.shadowColor = 'rgba(0,0,0,.26)'; gs.shadowBlur = 6 * k; gs.shadowOffsetX = 1000 * k + 1 * k; gs.shadowOffsetY = 2.4 * k; gs.fillStyle = '#000'; gs.fill(F); gs.restore();
+    // the top flap: paper outside, its fold catching the light; inside, the lining with a paper margin
+    var go = ctxOf('.st-env-c-out', EF);
+    fill(go, F, 0, 0, 220, 116, mix(pap, '#ffffff', 0.28), mix(pap, '#000000', 0.03)); grainOver(go, F);
+    edge(go, 'M0 0.6H300', 0.7); edge(go, 'M0.6 0.4L142 112Q150 118 158 112L299.4 0.4', 0.5);
+    var gl = ctxOf('.st-env-c-lin', EF), Fi = new Path2D('M0 116L300 116L158 4Q150 -2 142 4Z'), Li = new Path2D('M13 116L287 116L156.5 14Q150 9.5 143.5 14Z');
+    fill(gl, Fi, 0, 116, 0, 0, mix(pap, '#000000', 0.06), mix(pap, '#ffffff', 0.1)); grainOver(gl, Fi);
+    gl.save(); gl.clip(Li); gl.setTransform(1, 0, 0, 1, 0, 0); gl.fillStyle = gl.createPattern(tex.liner, 'repeat'); gl.fillRect(0, 0, gl.canvas.width, gl.canvas.height); gl.restore();
+    fill(gl, Li, 0, 116, 0, 10, 'rgba(0,0,0,.18)', 'rgba(255,255,255,.08)');
+  }
   S.intro = function (root, doc, ctx) {
     var th = doc.theme || {};
     if (th.intro !== 'enveloppe' || ctx.editing) return;
     var seen = 'st-open:' + (ctx.slug || '');
     try { if (sessionStorage.getItem(seen)) return; } catch (e) { /* no memory: the envelope each time */ }
-    var f = facts(ctx), names = String(ctx.title || '').replace(/&amp;/g, '&');
+    var f = facts(ctx), names = String(ctx.title || '').replace(/&amp;/g, '&'), mark = th.seal || initials(names);
+    var c = colorsOf(th), dark = lum(c.paper) < 0.2;
+    // the envelope a shade of the paper (toward a light back, barely toward a
+    // dark one: cream on emerald stays cream), the table a shade deeper than the back
+    c.envPaper = dark ? mix(c.paper, '#ffffff', 0.08) : mix(c.paper, c.back, lum(c.back) > 0.45 ? 0.6 : 0.05);
+    var table = dark ? mix(c.back, '#000000', 0.15) : mix(c.back, c.ink, 0.07);
+    var rnd = seeded(mark + '|' + (ctx.slug || '')), dpr = Math.min(3, window.devicePixelRatio || 1);
+    var tex = { grain: envGrain(rnd, 128), liner: envLiner(c, Math.round(34 * dpr)), linen: envLinen(rnd, 180) };
+    var blob = sealBlob(rnd), crack = sealCrack(rnd);
     var el = document.createElement('div');
     el.className = 'st-env';
     el.setAttribute('role', 'button'); el.setAttribute('tabindex', '0'); el.setAttribute('aria-label', 'Ouvrir l’invitation');
-    el.innerHTML = '<p class="st-env-k">' + esc(th.introKicker || 'Invitation au mariage') + '</p>' +
-      '<div class="st-env-box"><div class="st-env-back"></div>' +
-      '<div class="st-env-letter"><b>' + esc(names) + '</b>' + (f.has ? '<span>' + esc(f.long) + '</span>' : '') + '</div>' +
-      '<div class="st-env-front"></div><div class="st-env-flap"></div>' +
-      '<div class="st-env-seal"><span>' + esc(th.seal || initials(names)) + '</span></div></div>' +
+    el.style.setProperty('--env-table', table);
+    el.style.setProperty('--env-linen-size', tex.linen.width + 'px');
+    el.style.setProperty('--env-grain-size', tex.grain.width + 'px');
+    envCss(el, '--env-linen', tex.linen); envCss(el, '--env-grain', tex.grain);
+    el.innerHTML = '<div class="st-env-bg"></div><p class="st-env-k">' + esc(th.introKicker || 'Invitation au mariage') + '</p>' +
+      '<div class="st-env-stage"><div class="st-env-box">' +
+      '<div class="st-env-table"></div>' +
+      '<canvas class="st-env-c-in"></canvas>' +
+      '<div class="st-env-letter"><div class="st-env-letter-in"><b>' + esc(names) + '</b>' + (f.has ? '<span>' + esc(f.long) + '</span>' : '') + '</div></div>' +
+      '<canvas class="st-env-c-pocket"></canvas><canvas class="st-env-c-shade"></canvas>' +
+      '<div class="st-env-flap"><div class="st-env-face st-env-out"><canvas class="st-env-c-out"></canvas>' + sealSvg(blob, crack, mark, c, 'top') + '</div>' +
+      '<div class="st-env-face st-env-in"><canvas class="st-env-c-lin"></canvas></div></div>' +
+      sealSvg(blob, crack, mark, c, 'bot') + '<i class="st-env-glint"></i>' +
+      '</div></div>' +
       '<p class="st-env-names">' + esc(names) + '</p><p class="st-env-tap">Touchez pour ouvrir</p>';
     root.appendChild(el);
     document.documentElement.classList.add('st-env-on');
+    envDraw(el, c, tex);
+    var redraw = function () { if (el.isConnected) envDraw(el, c, tex); };
+    window.addEventListener('resize', redraw);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw);
     var done = false;
     function open() {
       if (done) return; done = true;
       try { sessionStorage.setItem(seen, '1'); } catch (e) { /* fine */ }
       el.classList.add('is-open');
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { /* no matter */ }   // the wax giving way, under the finger
       // the card's music, started by this touch (a phone plays sound only after one)
       var mu = root.querySelector('[data-music]');
       if (mu && th.introMusic !== false) mu.click();
-      setTimeout(function () { el.classList.add('is-gone'); document.documentElement.classList.remove('st-env-on'); }, 1500);
-      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2400);
+      // « reduce motion »: the same steps, at once
+      var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setTimeout(function () { el.classList.add('is-gone'); document.documentElement.classList.remove('st-env-on'); }, still ? 700 : 1900);
+      setTimeout(function () {
+        window.removeEventListener('resize', redraw);
+        if (el.parentNode) el.parentNode.removeChild(el);
+        (el._urls || []).forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { /* gone already */ } });
+      }, still ? 1000 : 2900);
     }
     el.addEventListener('click', open);
     el.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
