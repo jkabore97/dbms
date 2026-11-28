@@ -12,6 +12,8 @@
     rsvp_on: B.rsvp_on !== false, album_on: B.album_on !== false, tickets: B.tickets === true, preview: B.preview || null, presence: B.presence || null,
     api: B.api || {}, uploads: B.uploads || null, editing: false, demo: B.demo === true
   };
+  // « lien=1 »: the picture of a shared link, drawn for Studio to photograph (preview.js)
+  if (/[?&]lien=1/.test(location.search)) { S.linkCard(root, doc, ctx); return; }
   S.mount(root, doc, ctx);
   // the phone's bar in the card's own colour
   try {

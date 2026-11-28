@@ -158,7 +158,7 @@ test("the guests of a card made in Studio: Studio's page draws the document", as
   assert.ok(html.includes('<div id="card" class="st-root">'), "Studio's guests' page");
   assert.ok(html.includes('"doc":{"v":2'), "the document written in");
   assert.ok(html.includes('"editor":false') && html.includes('"edit":null'), "no editing for the guests");
-  assert.ok(html.includes('<meta property="og:title" content="Salimata &amp; Boukary">'), "shared links as before");
+  assert.ok(html.includes('<meta property="og:title" content="Vous êtes invités à la dot de Salimata &amp; Boukary">'), "a shared link: an invitation");
 });
 
 test("the organiser of a card made in Studio is sent to Studio; « studio=lire » reads the card it was made from", async () => {
@@ -395,6 +395,73 @@ test("a shared link says what the event is, when and where — not the business'
   answers.event_public = { ...card({ doc: DOC }), kind: "dot", place: "Bazoulé", starts_at: "2026-11-21T10:00:00+00:00", tz: "Africa/Ouagadougou", org_name: "Mariage Phanuel & Esperance" };
   const html = await (await site.fetch(new Request("https://marakaj.com/e/salimata-boukary-ab12"), env)).text();
   const d = /<meta property="og:description" content="([^"]*)"/.exec(html)[1];
-  assert.equal(d, "Fiançailles, dot · samedi 21 novembre 2026 à 10 h · Bazoulé");
-  assert.ok(!d.includes("Mariage Phanuel"), "not the business's name");
+  const t = /<meta property="og:title" content="([^"]*)"/.exec(html)[1];
+  // the kind said by the title now (« à la dot de »); this document has no « Je viendrai »: nothing to confirm
+  assert.equal(t, "Vous êtes invités à la dot de Salimata &amp; Boukary");
+  assert.equal(d, "Samedi 21 novembre 2026 à 10 h · Bazoulé. Ouvrez l’invitation.");
+  assert.ok(!d.includes("Mariage Phanuel") && !t.includes("Mariage Phanuel"), "not the business's name");
+});
+
+test("a shared link is an invitation, as the owner's screenshot of another one on WhatsApp: who invites to what, when and where, what to do", async () => {
+  const { shareWords, shareMessage } = await import("../src/index.js");
+  const day = { date: "2026-12-19", time: "14:00", place: "Ouagadougou" };
+  const her = shareWords({ kind: "mariage", title: "Phanuel & Esperance", ...day, envelope: true });
+  assert.equal(her.title, "Vous êtes invités au mariage de Phanuel & Esperance");
+  assert.equal(her.description, "Samedi 19 décembre 2026 à 14 h · Ouagadougou. Ouvrez l’enveloppe et confirmez votre présence.");
+  // the message sent with the link: the sentence in WhatsApp's bold, the day, the place, what to do, the link
+  assert.equal(shareMessage({ kind: "mariage", title: "Phanuel & Esperance", ...day, envelope: true }, "https://marakaj.com/e/x"),
+    "💍 *Vous êtes invités au mariage de Phanuel & Esperance* !\n\n📅 Samedi 19 décembre 2026 à 14 h\n📍 Ouagadougou\n\n💌 Ouvrez l’enveloppe et confirmez votre présence :\nhttps://marakaj.com/e/x");
+  assert.equal(shareMessage({ kind: "hommage", title: "Papa Jo" }, "L"), "🕊️ *Hommage à Papa Jo*\n\n💌 Le programme et les informations sur la carte :\nL", "no day, no place: none said");
+  assert.equal(shareWords({ kind: "mariage", title: "Aïcha & Karim" }).title, "Vous êtes invités au mariage d’Aïcha & Karim", "« d’ » before a vowel");
+  assert.equal(shareWords({ kind: "anniversaire", title: "Élodie" }).title, "Vous êtes invités à l’anniversaire d’Élodie");
+  assert.equal(shareWords({ kind: "bapteme", title: "Salif" }).title, "Vous êtes invités au baptême de Salif");
+  assert.equal(shareWords({ kind: "naissance", title: "Bébé Awa" }).title, "Vous êtes invités à célébrer la naissance de Bébé Awa");
+  assert.equal(shareWords({ kind: "retraite", title: "M. Ouédraogo" }).title, "Vous êtes invités au départ à la retraite de M. Ouédraogo");
+  assert.equal(shareWords({ kind: "diplome", title: "Promotion 2027" }).title, "Vous êtes invités à la remise de diplômes · Promotion 2027");
+  // a title that already says the occasion keeps its words
+  assert.equal(shareWords({ kind: "anniversaire", title: "Les 30 ans de Rokia" }).title, "Vous êtes invités aux 30 ans de Rokia");
+  assert.equal(shareWords({ kind: "mariage", title: "Mariage de Fatim & Ali" }).title, "Vous êtes invités au mariage de Fatim & Ali");
+  assert.equal(shareWords({ kind: "mariage", title: "Le mariage d’Inès & Thomas" }).title, "Vous êtes invités au mariage d’Inès & Thomas");
+  assert.equal(shareWords({ kind: "mariage", title: "Mariage Awa & Moussa" }).title, "Vous êtes invités au mariage d’Awa & Moussa");
+  assert.equal(shareWords({ kind: "bapteme", title: "Baptême de Salif" }).title, "Vous êtes invités au baptême de Salif");
+  assert.equal(shareWords({ kind: "dot", title: "Dot de Mariam" }).title, "Vous êtes invités à la dot de Mariam");
+  assert.equal(shareWords({ kind: "hommage", title: "Hommage à Papa Jo" }).title, "Hommage à Papa Jo");
+  assert.equal(shareWords({ kind: "gala", title: "Gala des Anciens" }).title, "Vous êtes invités : Gala des Anciens");
+  const gala = shareWords({ kind: "gala", title: "Nuit des Talents", ...day, tickets: true });
+  assert.equal(gala.title, "Vous êtes invités : Nuit des Talents", "an event's own name");
+  assert.equal(gala.description, "Samedi 19 décembre 2026 à 14 h · Ouagadougou. Ouvrez l’invitation et réservez vos billets.");
+  const hom = shareWords({ kind: "hommage", title: "Papa Jo", ...day });
+  assert.equal(hom.title, "Hommage à Papa Jo", "a remembrance: no « invités »");
+  assert.equal(hom.description, "Samedi 19 décembre 2026 à 14 h · Ouagadougou. Le programme et les informations sur la carte.");
+  assert.equal(shareWords({ kind: "mariage", title: "A & B", rsvp: false }).description, "Ouvrez l’invitation.", "no answers: nothing to confirm; no day: no day");
+  assert.equal(shareWords({ kind: "mariage", title: "A & B", ...day, cancelled: true }).description, "Événement annulé · Samedi 19 décembre 2026 à 14 h · Ouagadougou");
+
+  // through the page: Studio's envelope and its « Je viendrai », open then closed
+  const rsvp = (props) => ({ id: "r1", type: "rsvp", props });
+  answers.event_public = card({ kind: "mariage", doc: { ...DOC, theme: { ...DOC.theme, intro: "enveloppe" }, blocks: [...DOC.blocks, rsvp({})] } });
+  let html = await (await site.fetch(new Request("https://marakaj.com/e/salimata-boukary-ab12"), env)).text();
+  assert.ok(html.includes('<meta property="og:title" content="Vous êtes invités au mariage de Salimata &amp; Boukary">'));
+  assert.ok(html.includes('<meta property="og:description" content="Samedi 17 avril 2027 à 10 h · Tanghin. Ouvrez l’enveloppe et confirmez votre présence.">'));
+  assert.ok(html.includes("<title>Salimata &amp; Boukary · Marakaj</title>"), "the tab's title as before");
+  answers.event_public = card({ kind: "mariage", doc: { ...DOC, theme: { ...DOC.theme, intro: "enveloppe" }, blocks: [...DOC.blocks, rsvp({ closes: "2020-01-01" })] } });
+  html = await (await site.fetch(new Request("https://marakaj.com/e/salimata-boukary-ab12"), env)).text();
+  assert.ok(html.includes('content="Samedi 17 avril 2027 à 10 h · Tanghin. Ouvrez l’enveloppe.">'), "the answers closed: only the envelope");
+  answers.event_public = card({ kind: "mariage", doc: { ...DOC, blocks: [...DOC.blocks, { ...rsvp({}), hidden: true }] } });
+  html = await (await site.fetch(new Request("https://marakaj.com/e/salimata-boukary-ab12"), env)).text();
+  assert.ok(html.includes('content="Samedi 17 avril 2027 à 10 h · Tanghin. Ouvrez l’invitation.">'), "no envelope, its « Je viendrai » hidden");
+
+  // /e/<slug>/message: the app's « Envoyer sur WhatsApp » — the same words, the card's link, plain text, never cached
+  answers.event_public = card({ kind: "mariage", doc: { ...DOC, theme: { ...DOC.theme, intro: "enveloppe" }, blocks: [...DOC.blocks, rsvp({})] } });
+  let r = await site.fetch(new Request("https://marakaj.com/e/salimata-boukary-ab12/message"), env);
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("Content-Type"), /^text\/plain/);
+  assert.equal(r.headers.get("Cache-Control"), "no-store");
+  assert.equal(await r.text(), "💍 *Vous êtes invités au mariage de Salimata & Boukary* !\n\n📅 Samedi 17 avril 2027 à 10 h\n📍 Tanghin\n\n" +
+    "💌 Ouvrez l’enveloppe et confirmez votre présence :\nhttps://marakaj.com/e/salimata-boukary-ab12");
+  answers.event_public = card({ kind: "mariage", published: false, doc: DOC });
+  r = await site.fetch(new Request("https://marakaj.com/e/salimata-boukary-ab12/message?apercu=f00d"), env);
+  assert.ok((await r.text()).endsWith("\nhttps://marakaj.com/e/salimata-boukary-ab12?apercu=f00d"), "a draft: its preview link, as « Copier le lien » gives it");
+  answers.event_public = null;
+  r = await site.fetch(new Request("https://marakaj.com/e/salimata-boukary-ab12/message"), env);
+  assert.equal(r.status, 404, "a card that is not open: nothing said");
 });

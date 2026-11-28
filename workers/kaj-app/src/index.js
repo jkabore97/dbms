@@ -172,6 +172,12 @@ async function serve(request, env, ctx) {
     if (shareImg && (request.method === "GET" || request.method === "HEAD")) {
       return shareImagePage(request, env, shareImg[1], url.searchParams.get("apercu"));
     }
+    // /e/<slug>/message — the message the organiser sends with the card's
+    // link, written here for the app (« Envoyer sur WhatsApp »).
+    const message = url.pathname.match(/^\/e\/([a-z0-9-]+)\/message\/?$/);
+    if (message && request.method === "GET") {
+      return messagePage(env, message[1], url.searchParams.get("apercu"));
+    }
     // /e/<slug>/studio?modifier=<edit token> — the card in Studio (171),
     // the organiser's editor that works like Canva.
     const studio = url.pathname.match(/^\/e\/([a-z0-9-]+)\/studio\/?$/);
@@ -499,6 +505,82 @@ export function dayInFrench(date, time) {
   return s;
 }
 
+// What a shared link says (the owner's screenshot of another invitation on
+// WhatsApp: « Vous êtes invités au mariage de … », the day and the place,
+// then what to do): an invitation, not a label. The card's own wording for
+// the kinds that name people; « Hommage à … » for a remembrance; the event's
+// name for the others. The same sentences as the message Studio and the app
+// prepare (render.js S.shareWords, events_screens.dart eventShareMessage).
+const INVITE_TO = {
+  mariage: "au mariage", dot: "à la dot", anniversaire: "à l’anniversaire", bapteme: "au baptême",
+  naissance: "à célébrer la naissance", retraite: "au départ à la retraite",
+};
+// « de » before a name, « d’ » before a vowel: « au mariage d’Aïcha & Karim »
+function ofName(name) { return /^[aeiouyàâäéèêëîïôöùûüœæ]/i.test(name) ? `d’${name}` : `de ${name}`; }
+// A title that already says the occasion (« Mariage de Fatim & Ali », « Les
+// 30 ans de Rokia »): its own words, in the sentence — never « au mariage de
+// Mariage de … ».
+const SAID = [
+  [/^(?:le\s+)?mariage\b\s*/i, "au mariage"], [/^(?:la\s+)?dot\b\s*/i, "à la dot"], [/^(?:les\s+)?fian[cç]ailles\b\s*/i, "aux fiançailles"],
+  [/^(?:l[’']\s*)?anniversaire\b\s*/i, "à l’anniversaire"], [/^(?:le\s+)?bapt[eê]me\b\s*/i, "au baptême"],
+  [/^(?:la\s+)?d[ée]nomination\b\s*/i, "à la dénomination"], [/^(?:le\s+)?d[ée]part\s+[àa]\s+la\s+retraite\b\s*/i, "au départ à la retraite"],
+];
+function inviteHead(kind, name) {
+  const years = /^les\s+(\d+)\s+ans\b\s*(.*)$/i.exec(name);
+  if (years) return `Vous êtes invités aux ${years[1]} ans${years[2] ? ` ${years[2]}` : ""}`;
+  for (const [re, to] of SAID) {
+    if (!re.test(name)) continue;
+    const rest = name.replace(re, "");
+    return `Vous êtes invités ${to}${rest ? ` ${/^(?:de|du|des)\s|^d[’']/i.test(rest) ? rest : ofName(rest)}` : ""}`;
+  }
+  return INVITE_TO[kind] ? `Vous êtes invités ${INVITE_TO[kind]} ${ofName(name)}` : null;
+}
+export function shareWords({ kind, title, date, time, place, cancelled = false, rsvp = true, tickets = false, envelope = false }) {
+  const name = String(title || "").replace(/\s+/g, " ").trim();
+  let head;
+  if (kind === "hommage") head = !name ? "Hommage" : /^hommage\b/i.test(name) ? name : `Hommage à ${name}`;
+  else if (kind === "diplome") head = `Vous êtes invités à la remise de diplômes${name ? ` · ${name}` : ""}`;
+  else head = (name && inviteHead(kind, name)) || (name ? `Vous êtes invités : ${name}` : "Vous êtes invités");
+  const d = dayInFrench(date, time), day = d ? d[0].toUpperCase() + d.slice(1) : "", where = place ? String(place).trim() : "";
+  const when = [day, where].filter(Boolean).join(" · ");
+  const open = envelope ? "Ouvrez l’enveloppe" : "Ouvrez l’invitation";
+  const act = cancelled ? "" : tickets ? `${open} et réservez vos billets`
+    : kind === "hommage" ? "Le programme et les informations sur la carte"
+    : `${open}${rsvp ? " et confirmez votre présence" : ""}`;
+  const description = cancelled ? ["Événement annulé", when].filter(Boolean).join(" · ")
+    : [when ? `${when}.` : null, `${act}.`].filter(Boolean).join(" ");
+  return { title: head, description, day, place: where, act };
+}
+// The message itself, for WhatsApp (the owner: « a better WhatsApp sharing
+// text »): the sentence in bold (*…*), the day, the place, what to do, the
+// link — the preview is made from it. As Studio writes it (S.shareMessage).
+const KIND_MARK = {
+  mariage: "💍", dot: "💐", anniversaire: "🎂", bapteme: "🕊️", naissance: "👶", diplome: "🎓", gala: "🥂",
+  inauguration: "🎀", concert: "🎶", culture: "🎭", conference: "🎤", retraite: "🎉", hommage: "🕊️",
+};
+export function shareMessage(o, link) {
+  const w = shareWords(o), nb = " ";
+  const lines = [`${KIND_MARK[o.kind] || "✨"} *${w.title}*${o.kind === "hommage" ? "" : `${nb}!`}`, ""];
+  if (o.cancelled) lines.push("Événement annulé", "");
+  if (w.day) lines.push(`📅 ${w.day}`);
+  if (w.place) lines.push(`📍 ${w.place}`);
+  if (w.day || w.place) lines.push("");
+  lines.push(`💌 ${w.act || "L’invitation"}${nb}:`, link);
+  return lines.join("\n");
+}
+// The guests can still answer on this card: the answers on, and in Studio
+// (171) its « Je viendrai » block shown and not closed (its « closes » day
+// passed on the event's own clock).
+function canAnswer(data, studio) {
+  if (data.rsvp_on === false) return false;
+  if (!studio) return true;
+  const b = data.doc.blocks.find((x) => x && x.type === "rsvp");
+  if (!b || b.hidden) return false;
+  const closes = b.props && typeof b.props.closes === "string" && /^\d{4}-\d{2}-\d{2}$/.test(b.props.closes) ? b.props.closes : null;
+  const today = localParts(new Date().toISOString(), data.tz).date;
+  return !(closes && today && today > closes);
+}
+
 function localParts(iso, tz) {
   const none = { date: null, time: null };
   if (!iso) return none;
@@ -535,6 +617,37 @@ function localParts(iso, tz) {
 // With « modifier » (the edit token, 154) the page is the organiser's
 // editor: the server says « editor », the page shows its bar, saves to
 // the server and uploads its pictures through the uploads Worker.
+// /e/<slug>/message — the message an organiser sends with the card's link
+// (the owner: « a better WhatsApp sharing text »), asked by the app: the same
+// sentences as the link's preview, in the card's own French whatever the
+// phone's language (it is for the guests), the link at the end. Plain text,
+// never cached; the same gate as the card (event_public).
+export async function messagePage(env, slug, preview) {
+  const none = () => new Response("Introuvable.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  if (!env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) return none();
+  let data = null;
+  try {
+    data = await rpcFresh(env, "event_public", { p_slug: slug, p_preview: preview || "", p_edit: "" });
+  } catch (_) {
+    data = null;
+  }
+  if (!data || typeof data !== "object" || !data.title) return none();
+  try {
+    const offer = await rpcFresh(env, "event_ticket_offer", { p_slug: slug, p_preview: preview || "" });
+    data.tickets = !!(offer && offer.on === true);
+  } catch (_) {
+    data.tickets = false;
+  }
+  const studio = hasDoc(data), when = localParts(data.starts_at, data.tz);
+  const link = `${SITE}/e/${encodeURIComponent(slug)}` + (data.published !== true && preview ? `?apercu=${encodeURIComponent(preview)}` : "");
+  const text = shareMessage({
+    kind: data.kind, title: data.title, date: when.date, time: when.time, place: data.place,
+    cancelled: data.cancelled === true, rsvp: canAnswer(data, studio), tickets: data.tickets === true,
+    envelope: studio && !!data.doc.theme && data.doc.theme.intro === "enveloppe",
+  }, link);
+  return new Response(text, { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
 export async function eventPage(request, env, slug, preview, edit, ctx) {
   const gone = () => notFoundPage("Cette carte n’est pas ouverte",
     "Elle n’existe pas, n’est pas encore publiée, ou son lien est incomplet. Demandez le lien à l’organisateur.");
@@ -1110,12 +1223,18 @@ async function cardPage(request, env, { slug, data, preview, edit, editor, demo,
   // Safe inside <script>: no « < » (so no « </script> »), no line separators.
   const json = JSON.stringify(boot).replace(/</g, "\\u003c").replace(/[\u2028\u2029]/g, "");
   const title = `${data.title} · Marakaj`;
-  // What the event is, when, where (« Fiançailles, dot · samedi 21 novembre
-  // 2026 à 10 h · Bazoulé ») — not the business's name, which read as the
-  // kind (« Une invitation de Mariage Phanuel & Esperance » for a dot).
-  const description = clip([
-    // 185: a cancelled event says it first, in the link's preview too
-    data.cancelled === true ? "Événement annulé" : null,
+  // A card's link: an invitation (« Vous êtes invités au mariage de … »,
+  // « Samedi 19 décembre 2026 à 14 h · Ouagadougou. Ouvrez l’enveloppe et
+  // confirmez votre présence. ») — never the business's name, which read as
+  // the kind. 185: a cancelled event says it first. A design's sample keeps
+  // its plain words: what the event is, when, where.
+  const words = demo ? null : shareWords({
+    kind: data.kind, title: data.title, date: when.date, time: when.time, place: data.place,
+    cancelled: data.cancelled === true, rsvp: canAnswer(data, studio), tickets: data.tickets === true,
+    envelope: studio && !!data.doc.theme && data.doc.theme.intro === "enveloppe",
+  });
+  const ogTitle = words ? clip(words.title, 120) : data.title;
+  const description = words ? clip(words.description, 200) : clip([
     EVENT_KINDS[data.kind] || null,
     when.date ? dayInFrench(when.date, when.time) : null,
     data.place,
@@ -1146,7 +1265,7 @@ async function cardPage(request, env, { slug, data, preview, edit, editor, demo,
         // folder (/cartes/ or /evenements/).
         e.prepend(`<base href="${base}">`, { html: true });
         e.append(
-          `<meta property="og:title" content="${escapeHtml(data.title)}">` +
+          `<meta property="og:title" content="${escapeHtml(ogTitle)}">` +
           `<meta property="og:description" content="${escapeHtml(description)}">` +
           // a draft shared by its preview link: the link's own address, with
           // its code — the plain one answers 404, and an app that follows

@@ -1,5 +1,8 @@
+import 'dart:convert' show utf8;
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:go_router/go_router.dart';
 import '../../core/nav/router.dart' show Routes;
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
@@ -714,6 +717,7 @@ class EventScreen extends StatefulWidget {
     required this.eventId,
     this.first,
     this.open,
+    this.readText,
   });
 
   final EventsRepository events;
@@ -725,6 +729,10 @@ class EventScreen extends StatefulWidget {
 
   /// Opens a link (the tests look); the browser by default.
   final Future<void> Function(Uri uri)? open;
+
+  /// Reads a text from the site (the tests answer): the card's message
+  /// for WhatsApp, written by the site (`/e/<slug>/message`).
+  final Future<String?> Function(Uri uri)? readText;
 
   @override
   State<EventScreen> createState() => _EventScreenState();
@@ -860,6 +868,31 @@ class _EventScreenState extends State<EventScreen> {
     final open = widget.open;
     if (open != null) return open(uri);
     await openSitePage(uri);
+  }
+
+  /// « Envoyer sur WhatsApp » (the owner: « a better WhatsApp sharing
+  /// text »): WhatsApp opened on the card's message — « Vous êtes invités au
+  /// mariage de … », the day, the place, what to do, the link — written by
+  /// the site, in the card's own French, as the link's preview says it.
+  /// Without the site: the link alone (its preview still says it all).
+  Future<void> _whatsapp(EventSummary e) async {
+    final link = '${eventSiteOrigin()}${e.published ? e.publicPath : e.previewPath}';
+    final ask = Uri.parse('${eventSiteOrigin()}/e/${Uri.encodeComponent(e.slug)}/message'
+        '${e.published ? '' : '?apercu=${Uri.encodeQueryComponent(e.previewToken)}'}');
+    String? text;
+    try {
+      text = await (widget.readText ?? _readSiteText)(ask);
+    } catch (_) {
+      text = null;
+    }
+    if (!mounted) return;
+    final words = text == null || text.trim().isEmpty ? link : text;
+    await (widget.open ?? openOutside)(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(words)}'));
+  }
+
+  static Future<String?> _readSiteText(Uri uri) async {
+    final r = await http.get(uri).timeout(const Duration(seconds: 8));
+    return r.statusCode == 200 ? utf8.decode(r.bodyBytes) : null;
   }
 
   Future<void> _copy(String path) async {
@@ -1055,6 +1088,13 @@ class _EventScreenState extends State<EventScreen> {
                             icon: const Icon(Icons.link),
                             label: Text(context.tr('Copier le lien')),
                           ),
+                          if (!e.cancelled)
+                            OutlinedButton.icon(
+                              key: const Key('event-whatsapp'),
+                              onPressed: () => _whatsapp(e),
+                              icon: const Icon(Icons.send_outlined),
+                              label: Text(context.tr('Envoyer sur WhatsApp')),
+                            ),
                           // The card's facts (157): the title, the kind, the
                           // day and the hour, the place — changed here; the
                           // card shows them at its next opening.

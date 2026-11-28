@@ -12,9 +12,13 @@
 (function () {
   'use strict';
   var S = window.Studio = window.Studio || {};
-  var W = 412, H = 732, busy = false, again = null;
+  var busy = false, again = null;
+  // the card's first screen (177), the size of a phone; the picture of a shared link (« lien=1 »), drawn for it
+  var PHONE = { w: 412, h: 732, ratio: 2, wait: 5000, q: '' }, LINK = { w: 1200, h: 630, ratio: 1, wait: 600, q: '&lien=1' };
 
-  function shoot(ctx) {
+  function shoot(ctx, o) {
+    o = o || PHONE;
+    var W = o.w, H = o.h;
     return new Promise(function (ok, fail) {
       var f = document.createElement('iframe');
       f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.title = 'Aperçu';
@@ -28,10 +32,10 @@
       f.onload = function () {
         var w = f.contentWindow, d = w && w.document;
         if (!d || !d.body) { clearTimeout(timer); end(new Error('pas de page')); return; }
-        // the blocks' entrance and the scene grown (five seconds)
+        // the blocks' entrance and the scene grown (five seconds; the link's picture has neither)
         setTimeout(function () {
           try { Array.prototype.forEach.call(d.querySelectorAll('.st-b'), function (b) { b.classList.add('in'); }); } catch (e) {}
-          ready(d).then(function () {
+          ready(d, H).then(function () {
           if (document.visibilityState === 'hidden') throw new Error('caché');
           try {
             var hide = d.createElement('style');
@@ -45,7 +49,7 @@
             var fonts = d.fonts && d.fonts.ready ? d.fonts.ready : Promise.resolve();
             fonts.then(function () { return fontCss(d); }).then(function (css) {
               var bg = w.getComputedStyle(d.body).backgroundColor || '#ffffff';
-              return w.htmlToImage.toBlob(d.body, { width: W, height: H, pixelRatio: 2, backgroundColor: bg, type: 'image/jpeg', quality: 0.86, fontEmbedCSS: css || '' });
+              return w.htmlToImage.toBlob(d.body, { width: W, height: H, pixelRatio: o.ratio, backgroundColor: bg, type: 'image/jpeg', quality: 0.86, fontEmbedCSS: css || '' });
             }).then(function (blob) {
               clearTimeout(timer);
               // put away while drawing (the organiser went to WhatsApp): the page may have stopped half-way
@@ -55,9 +59,9 @@
           };
           d.head.appendChild(s);
           }).catch(function (e) { clearTimeout(timer); end(e || new Error('pas prête')); });
-        }, 5000);
+        }, o.wait);
       };
-      f.src = '/e/' + encodeURIComponent(ctx.slug) + '?vitrine=1' + (ctx.preview ? '&apercu=' + encodeURIComponent(ctx.preview) : '') + '&t=' + Date.now();
+      f.src = '/e/' + encodeURIComponent(ctx.slug) + '?vitrine=1' + o.q + (ctx.preview ? '&apercu=' + encodeURIComponent(ctx.preview) : '') + '&t=' + Date.now();
       document.body.appendChild(f);
     });
   }
@@ -68,13 +72,17 @@
   // the living picture never painted). Its photos asked for at once and
   // waited for; its scenes' canvases painted (a pixel that is not empty).
   // Not ready in fifteen seconds: no picture rather than an unfinished one.
-  function ready(d) {
+  function ready(d, H) {
     var top = Array.prototype.filter.call(d.images, function (im) { var r = im.getBoundingClientRect(); return r.top < H && r.bottom > 0; });
+    // the link's picture: its photo is a background — asked for and waited for the same
+    var bgs = Array.prototype.map.call(d.querySelectorAll('.st-lk-pic'), function (el) {
+      var m = /url\(["']?([^"')]+)["']?\)/.exec(el.style.backgroundImage || ''); return m ? m[1] : null;
+    }).filter(Boolean).map(function (u) { return new Promise(function (ok, no) { var im = new Image(); im.onload = ok; im.onerror = function () { no(new Error('photo')); }; im.src = u; }); });
     top.forEach(function (im) { im.loading = 'eager'; });
     var pics = Promise.all(top.map(function (im) {
       if (im.complete && im.naturalWidth) return Promise.resolve();
       return new Promise(function (ok, no) { im.addEventListener('load', ok, { once: true }); im.addEventListener('error', function () { no(new Error('photo')); }, { once: true }); });
-    }));
+    }).concat(bgs));
     var painted = function () {
       return Array.prototype.every.call(d.querySelectorAll('.st-scene canvas'), function (c) {
         var r = c.getBoundingClientRect(); if (r.top >= H || r.bottom <= 0 || !c.width || !c.height) return true;
@@ -171,10 +179,11 @@
     // Studio put away (another app, the screen off): drawn when it is back
     if (document.visibilityState === 'hidden') { later(ctx); return Promise.resolve(null); }
     busy = true;
-    return shoot(ctx).then(function (blob) {
+    return shoot(ctx, PHONE).then(function (blob) {
       return send(ctx, blob).then(function (r) {
-        // the wide one for a shared link (180), from the same picture
-        return banner(blob).then(function (b) { return sendOg(ctx, b); }).then(function () { return r; }, function () { return r; });
+        // the wide one for a shared link (180): drawn for it (« lien=1 »); failing that, the card over its own blur
+        return shoot(ctx, LINK).catch(function () { return banner(blob); })
+          .then(function (b) { return sendOg(ctx, b); }).then(function () { return r; }, function () { return r; });
       });
     }).then(function (r) { return r && r.key || null; }, function (e) { if (e && e.message === 'caché') later(ctx); return null; })
       .then(function (key) {

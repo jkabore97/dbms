@@ -419,6 +419,37 @@ void main() {
       expect(whatsappDigits('bonjour'), isNull);
     });
 
+    testWidgets('« Envoyer sur WhatsApp »: the card\'s message as the site writes it; without the site, the link alone', (tester) async {
+      // the owner: « a better WhatsApp sharing text » — the invitation, the day, the place, what to do, the link
+      final repo = _Events();
+      final e = await repo.create(orgId: 'o1', title: 'Inès & Thomas', kind: 'mariage', card: 'come',
+          startsAt: DateTime(2027, 6, 5, 15), place: 'Villa Serena');
+      final opened = <Uri>[], asked = <Uri>[];
+      const said = '💍 *Vous êtes invités au mariage d’Inès & Thomas* !\n\n📅 Samedi 5 juin 2027 à 15 h';
+      await _pump(tester, EventScreen(events: repo, org: _org, eventId: e.id, open: (u) async => opened.add(u),
+          readText: (u) async {
+            asked.add(u);
+            return '$said\n\n💌 Ouvrez l’invitation et confirmez votre présence :\nhttps://marakaj.com/e/${e.slug}?apercu=${e.previewToken}';
+          }));
+      await tester.ensureVisible(find.byKey(const Key('event-whatsapp')));
+      await tester.tap(find.byKey(const Key('event-whatsapp')));
+      await tester.pumpAndSettle();
+      expect(asked.single.host, 'marakaj.com');
+      expect(asked.single.path, '/e/${e.slug}/message');
+      expect(asked.single.queryParameters['apercu'], e.previewToken, reason: 'a draft: asked with its preview link');
+      expect(opened.single.host, 'wa.me');
+      expect(opened.single.queryParameters['text'], startsWith(said), reason: 'the message, word for word');
+
+      opened.clear();
+      await _pump(tester, EventScreen(events: repo, org: _org, eventId: e.id, open: (u) async => opened.add(u),
+          readText: (u) async => throw Exception('pas de réseau')));
+      await tester.ensureVisible(find.byKey(const Key('event-whatsapp')));
+      await tester.tap(find.byKey(const Key('event-whatsapp')));
+      await tester.pumpAndSettle();
+      expect(opened.single.queryParameters['text'], 'https://marakaj.com/e/${e.slug}?apercu=${e.previewToken}',
+          reason: 'no site: the link alone, its preview says the rest');
+    });
+
     testWidgets('« Modifier les infos » reads and saves the hour on the card\'s own clock, its zone kept', (tester) async {
       // the owner's screenshot: in Newark, a card at 10 h in Ouagadougou read « 05:00 » here, and a
       // save would have moved the card to New York's clock
