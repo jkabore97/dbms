@@ -18,3 +18,13 @@ Studio. Aucune attribution n'est requise ; on la donne quand même.
 | ukulele.mp3 | Ukulele Song | FreePD | freepd.com (domaine public) |
 | ukulele-siffle.mp3 | Happy Whistling Ukulele | FreePD | freepd.com (domaine public) |
 | tranche-de-vie.mp3 | Slice of Life | FreePD | freepd.com (domaine public) |
+
+## Hors bibliothèque
+
+Ces fichiers ne sont pas proposés dans Studio : chacun appartient à une seule
+carte, qui le joue par son propre lien (bloc « Musique », « Ou le lien de votre
+fichier audio »). Ils ne vont sur aucune autre carte.
+
+| Fichier | Morceau | Auteur | Droits |
+|---|---|---|---|
+| pe-i-choose-you.mp3 | Leur chanson (« I choose you… »), 48 s | Phanuel, le marié (son propre enregistrement) | sa chanson, pour la carte de Phanuel & Espérance (phanuel-esperance-e9b6), à leur demande |
