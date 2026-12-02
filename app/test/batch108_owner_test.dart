@@ -305,6 +305,26 @@ void main() {
         await tester.pump();
         expect(nav.hasUnsaved, isFalse, reason: 'back as it was');
       });
+
+      // The owner, 2 December: « I turned off his vitrine but it is still
+      // showing » — the switch flipped, the page left, no question asked:
+      // the switch was not one of the edits the bar is told of.
+      testWidgets('the settings of a $profile: the vitrine closed and not saved is unsaved', (tester) async {
+        await _tall(tester);
+        final nav = BusinessNav();
+        addTearDown(nav.dispose);
+        await tester.pumpWidget(framed(nav, OrgSettingsScreen(admin: _Settings(profile), orgId: 'o1')));
+        await tester.pump();
+        await tester.pump();
+        await tester.tap(find.text('Vitrine').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Ouvrir la vitrine'));
+        await tester.pump();
+        expect(nav.hasUnsaved, isTrue, reason: 'closed on the screen, still open to the customers until « Enregistrer »');
+        await tester.tap(find.text('Ouvrir la vitrine'));
+        await tester.pump();
+        expect(nav.hasUnsaved, isFalse, reason: 'back as it was');
+      });
     }
 
     testWidgets('a new invoice once typed, its correction once changed', (tester) async {
