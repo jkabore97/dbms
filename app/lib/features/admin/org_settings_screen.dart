@@ -234,7 +234,10 @@ class _OrgSettingsScreenState extends State<OrgSettingsScreen> {
         _deliveryIncludedController,
       ];
 
-  String get _choices => '$_currency|$_deliveryMinimum';
+  // Every choice « Enregistrer » sends besides the text: the vitrine's switch
+  // too — closed on the screen and left, it stayed open to the customers
+  // without a word (the owner, 2 December).
+  String get _choices => '$_currency|$_deliveryMinimum|$_storefrontEnabled';
 
   void _markSaved(Iterable<TextEditingController> fields, {bool choices = false}) {
     for (final c in fields) {
