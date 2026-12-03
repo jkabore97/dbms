@@ -476,7 +476,12 @@
       var el = document.querySelector('[data-role="' + role + '"]');
       if (el && p[role] != null) {
         el.innerHTML = p[role];
-        if (el.getAttribute('data-edit')) delete draft['t:' + el.getAttribute('data-edit')];
+        // Only another type wipes the organiser's own words (they belonged to the
+        // old one). At every opening (silent) the type's words are put down and the
+        // organiser's are written over them further on: wiped here, guests saw the
+        // type's titles instead, and the organiser's next save erased theirs
+        // (3 December).
+        if (!silent && el.getAttribute('data-edit')) delete draft['t:' + el.getAttribute('data-edit')];
       }
     });
     var list = document.querySelector('[data-prog]');
