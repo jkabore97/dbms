@@ -218,6 +218,9 @@ html{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-
 .st-t-programme.v-photos .st-prog-l{margin:0;font:600 .78em/1.45 var(--st-body);letter-spacing:.2em;text-transform:uppercase}
 .st-t-programme.v-photos .st-prog-l .st-prog-t,.st-t-programme.v-photos .st-prog-l .st-prog-n{font:inherit;color:inherit;padding:0}
 .st-t-programme.v-photos .st-prog-d{font-size:.9em;opacity:.9}
+/* a long word (a name, a place, « Présentation ») breaks in its column, hyphenated where the phone knows French: it ran over the next one, out of the card (3 December) */
+.st-t-programme.v-lignes .st-prog li,.st-t-programme.v-pastilles .st-prog li,.st-t-programme.v-icones .st-prog li,.st-t-programme.v-colonnes .st-prog li,.st-t-programme.v-photos .st-prog li{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.st-t-programme.v-lignes .st-prog-w,.st-t-programme.v-pastilles .st-prog-w,.st-t-programme.v-icones .st-prog li,.st-t-programme.v-icones .st-prog li>*,.st-t-programme.v-photos .st-prog-in>*{min-width:0;max-width:100%}
 @media (max-width:420px){.st-t-programme.v-lignes .st-prog li{grid-template-columns:68px 30px 1fr}.st-t-programme.v-pastilles .st-prog li{grid-template-columns:90px 30px 1fr}.st-t-programme.v-lignes .st-prog.no-times li,.st-t-programme.v-pastilles .st-prog.no-times li{grid-template-columns:30px 1fr}}
 
 /* infos */
@@ -229,7 +232,9 @@ html{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-
 .v-grille .st-infos{grid-template-columns:repeat(2,1fr);max-width:none}
 /* three side by side (a template's « Née le · Poids · Taille », « Date · Heure · Lieu ») */
 .v-grille .st-infos.n3{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.v-grille .st-infos.n3 li{padding:14px 8px}
+.v-grille .st-infos.n3 li{padding:14px 8px;min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+/* one under the other on a small phone: three side by side cut their words (3 December) */
+@media (max-width:360px){.v-grille .st-infos.n3{grid-template-columns:minmax(0,1fr)}}
 .v-grille .st-infos li{grid-template-columns:1fr;background:var(--st-soft);border-radius:var(--st-rad);padding:16px;text-align:center;justify-items:center}
 /* on a coloured ground its boxes take the words' colour, lightly: soft boxes under white words could not be read (3 December) */
 .st-t-infos.v-grille:not(.st-bg-paper):not(.st-bg-soft) .st-infos li{background:rgba(128,128,128,.14);background:color-mix(in srgb,currentColor 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 22%,transparent)}

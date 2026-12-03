@@ -221,13 +221,27 @@
   S.spacedText = spaced;
   function stockOf(src) { var m = /\/img\/([a-z0-9-]+)\.jpg/.exec(src || ''); return m && S.STOCK.indexOf(m[1]) >= 0 ? m[1] : null; }
   function picFrom(content, key, img) {
-    var c = content && content['p:' + key];
-    if (c && c.key) { var pos = /^(\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%$/.exec(c.pos || ''); return { key: c.key, pos: pos ? [+pos[1], +pos[2]] : [50, 50] }; }
+    var c = content && content['p:' + key], m = /^(\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%$/.exec(String((c && c.pos) || '').trim()), pos = m ? [+m[1], +m[2]] : [50, 50];
+    if (c && c.key) return { key: c.key, pos: pos };
     // the model's own photo, as the page resolves it: the card writes « img/x.jpg »
     // under <base href="/cartes/">, read as is it never matched « /img/ »
-    // (3 December: every template's photos were lost, its hero replaced)
+    // (3 December: every template's photos were lost, its hero replaced) —
+    // where the organiser moved it in its frame too (p:<key> { pos } without a key)
     var st = stockOf(img && (img.src || img.getAttribute('src')));
-    return st ? { stock: st, pos: [50, 50] } : null;
+    return st ? { stock: st, pos: pos } : null;
+  }
+  // The date as the server writes it at a card's creation (t:date,
+  // event_date_fr): « Samedi 12 décembre 2026 · 18 h », « … · 18 h 30 ».
+  var DATE_FR = /^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) \d{1,2} (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) \d{4} · \d{1,2} h( \d{2})?$/i;
+  function liveDate(s) { return DATE_FR.test(String(s == null ? '' : s).replace(/\s+/g, ' ').trim()); }
+  S.liveDate = liveDate;
+  // An added text's words (170c: the card keeps it as HTML), read in a
+  // document of its own, inert: in an element of the editor's page an
+  // <img onerror> in it ran on the site at the card's first opening in
+  // Studio (3 December).
+  function plainOf(html) {
+    var d = new DOMParser().parseFromString('<body>' + String(html == null ? '' : html), 'text/html');
+    return (d.body.textContent || '').replace(/\s+/g, ' ').trim();
   }
   var FONT_MATCH = [[/cormorant garamond/i, 'cormorant'], [/cormorant/i, 'cormorant'], [/playfair/i, 'playfair'], [/bodoni/i, 'bodoni'], [/cinzel/i, 'cinzel'], [/italiana/i, 'italiana'],
     [/fraunces/i, 'fraunces'], [/yeseva/i, 'yeseva'], [/dm serif/i, 'dm-serif'], [/marcellus/i, 'marcellus'], [/prata/i, 'prata'], [/abril/i, 'abril'], [/gilda/i, 'gilda'],
@@ -329,13 +343,28 @@
     var namesEl = doc.querySelector('[data-edit="names"]'), coverEl = namesEl ? partOf(namesEl) : null;
     var names = spaced(namesEl) || boot.title || '';
     var inCover = function (sel) { var e = coverEl && coverEl.querySelector(sel); return e && visible(e) ? e : null; };
-    // the date and the place the card writes under its cover (its strip): not twice
-    var below = function (sel) { return Array.prototype.some.call(doc.querySelectorAll(sel), function (e) { return visible(e) && !(coverEl && coverEl.contains(e)) && !!t(e); }); };
+    // The date and the place the card writes under its cover (its strip). The
+    // words the server wrote at the card's creation (t:date in its wording,
+    // t:place the event's place) are the event's own: Studio's cover draws
+    // them live, and the strip leaves them out — kept there, they never
+    // followed the event when it moved (3 December). The organiser's own words
+    // stay in the strip, and the cover leaves its date (or place) out: not twice.
+    var under = function (sel) { return Array.prototype.filter.call(doc.querySelectorAll(sel), function (e) { return visible(e) && !(coverEl && coverEl.contains(e)) && !!t(e); }); };
+    var here = String(boot.place || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    var dates = under('[data-edit="date"]'), places = under('[data-edit="place"]'), outs = [];
+    var liveD = function (e) { return liveDate(t(e)); }, liveP = function (e) { return !!here && t(e).replace(/\s+/g, ' ').trim().toLowerCase() === here; };
+    // left out with what goes with them: a date's second line (« 2027 · 15 h »), a place's, Côme's « à la »
+    var leave = function (sel) { return function (e) { var p = partOf(e); outs.push(e); if (p) Array.prototype.push.apply(outs, Array.prototype.slice.call(p.querySelectorAll(sel))); }; };
+    dates.filter(liveD).forEach(leave('[data-edit="date2"]'));
+    places.filter(liveP).forEach(leave('[data-edit="place2"], [data-edit="at"]'));
     // the cover: its own words only — a kicker the card puts further down (Bouquet's) is read there
     var heroSlot = doc.querySelector('[data-pic="hero"]'), kick = inCover('[data-edit="kicker"]'), placeIn = inCover('[data-edit="place"]'), ann = inCover('[data-edit="ann"]');
-    var cover = blk('cover', base.cover, { kicker: kick ? t(kick) : '', names: names, sub: t(inCover('[data-edit="sub"]')) || t(inCover('[data-edit="years"]')),
-      photo: picFrom(content, 'hero', heroSlot && heroSlot.querySelector('img')) || (base.photo ? { stock: base.photo, pos: [50, 40] } : null),
-      showDate: !below('[data-edit="date"]'), showPlace: !below('[data-edit="place"]') });
+    // a template without a photo on its cover (Minuit: its first photo stands just
+    // below, it came twice): none on Studio's either, unless the organiser put one there
+    var bare = !heroSlot && !(content['p:hero'] && content['p:hero'].key);
+    var cover = blk('cover', bare ? 'typo' : base.cover, { kicker: kick ? t(kick) : '', names: names, sub: t(inCover('[data-edit="sub"]')) || t(inCover('[data-edit="years"]')),
+      photo: bare ? null : picFrom(content, 'hero', heroSlot && heroSlot.querySelector('img')) || (base.photo ? { stock: base.photo, pos: [50, 40] } : null),
+      showDate: dates.every(liveD), showPlace: places.every(liveP) });
     if (placeIn && t(placeIn) && t(placeIn) !== String(boot.place || '').trim()) cover.props.placeText = t(placeIn);
     var wtEl = doc.querySelector('[data-role="word-title"]'), wordEl = partOf(wtEl) || partOf(doc.querySelector('section.word, section.welcome'));
     var wordBlk = null, look = PROG_LOOK[base.id] || 'timeline', placeBlk = blk('place', 'simple', { title: 'Le lieu', name: boot.place || '', address: '', note: '', href: mapOf(content) }), placed = false;
@@ -346,23 +375,34 @@
     var SKIP = '.slot, [data-pic], a, button, svg, canvas, script, style, form, .tag, .and, .logo, .plus, .xmove, [data-edit^="plus-"], ' +
       '[data-role="rsvp-title"], [data-role="rsvp-lead"], [data-role="album-title"], [data-role="album-lead"], [data-role="prog-title"], [data-role="prog-intro"]';
     function own(el) { return Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); }); }
+    // the event's own date and place left out (outs): in one, or holding one
+    function isOut(el) { return outs.some(function (o) { return o.contains(el); }); }
+    function holdsOut(el) { return outs.some(function (o) { return el.contains(o); }); }
+    // an element's words without them (Naissance writes its place in its date's line)
+    function tLeft(el) {
+      if (!holdsOut(el)) return t(el);
+      var c = el.cloneNode(true);
+      (function cut(a, b) { for (var i = a.children.length - 1; i >= 0; i--) { if (isOut(a.children[i])) b.removeChild(b.children[i]); else cut(a.children[i], b.children[i]); } })(el, c);
+      return t(c);
+    }
     function linesIn(el) {
       var out = [];
       (function walk(e) {
         Array.prototype.forEach.call(e.children, function (c) {
-          if (!visible(c) || c.matches(SKIP)) return;
-          if (own(c) || !c.children.length || c.matches('br, sup, sub, em, i, span:not([class])') ) { var s = t(c); if (s) out.push({ el: c, text: s }); } else walk(c);
+          if (!visible(c) || c.matches(SKIP) || isOut(c)) return;
+          if (own(c) || !c.children.length || c.matches('br, sup, sub, em, i, span:not([class])') ) { var s = tLeft(c); if (s) out.push({ el: c, text: s }); } else walk(c);
         });
       })(el);
       return out;
     }
     // a strip of labelled parts (« Le jour » › « Samedi 24 avril, 15 h »): each part's label and words
+    // (a part holding the event's date or place counts: the strip is read as drawn)
     function unitsOf(sec) {
-      var parts = Array.prototype.filter.call(sec.children, function (c) { return visible(c) && !c.matches(SKIP) && linesIn(c).length; });
+      var parts = Array.prototype.filter.call(sec.children, function (c) { return visible(c) && !c.matches(SKIP) && (linesIn(c).length || holdsOut(c)); });
       if (parts.length < 2) return null;
       var units = parts.map(function (c) {
         var lab = Array.prototype.filter.call(c.children, function (x) { return x.matches('.k, .mono, small, b'); })[0];
-        return lab ? { label: t(lab), text: linesIn(c).filter(function (l) { return l.el !== lab && !lab.contains(l.el); }).map(function (l) { return l.text; }).join('\n') } : null;
+        return lab ? { el: c, label: t(lab), text: linesIn(c).filter(function (l) { return l.el !== lab && !lab.contains(l.el); }).map(function (l) { return l.text; }).join('\n') } : null;
       });
       return units.every(Boolean) ? units : null;
     }
@@ -372,9 +412,10 @@
         /poids|taille/.test(s) ? 'child' : /jour|date|quand|née?\b|cérémonie|dénomination/.test(s) ? 'calendar' : 'star';
     }
     // a few lines as a text block: a small label first (kicker), a title (its heading, else its first line), the rest
+    var LABEL = '.eyebrow, .k, .mono, small, .kicker';
     function textBlock(lines) {
       var l = lines.slice(), kicker = '', sign = '';
-      if (l.length > 1 && l[0].el.matches('.eyebrow, .k, .mono, small, .kicker')) kicker = l.shift().text;
+      if (l.length > 1 && l[0].el.matches(LABEL)) kicker = l.shift().text;
       var h = l.filter(function (x) { return /^H[1-6]$/.test(x.el.tagName); })[0] || l[0];
       if (h) l.splice(l.indexOf(h), 1);
       if (l.length && l[l.length - 1].el.matches('.sign, cite')) sign = l.pop().text;
@@ -473,16 +514,31 @@
         if (fam.length === 2) {
           var same = fam[0].label === fam[1].label;
           main.push(blk('families', 'cote', { title: same ? fam[0].label : '', left: fam[0].name, leftNote: same ? '' : fam[0].label, right: fam[1].name, rightNote: same ? '' : fam[1].label, joiner: t(sec.querySelector('.and')) || '&' }, ground(sec)));
+        } else {
+          // one family emptied: the other as a text (it was lost with « & », 3 December)
+          var fl = linesIn(sec);
+          if (fl.length) main.push(blk('text', 'simple', textBlock(fl), ground(sec)));
         }
       } else {
         // a strip: labelled parts side by side (« Le jour », « Le lieu »; Parrain, Marraine;
         // the baby's first numbers) as a grid; else its lines as a text (its date and place
-        // as written, Sahel's « Réservez la date »); Bouquet's promises as a grid under it
+        // as the organiser wrote them, Sahel's « Réservez la date »); Bouquet's promises as a grid under it
         var promises = q('ul.promises'), units = promises ? null : unitsOf(sec);
-        if (units) main.push(blk('infos', 'grille', { title: '', items: units.map(function (u) { return { icon: labelIcon(u.label), title: u.label, text: u.text }; }) }, ground(sec)));
-        else {
+        if (units) {
+          // a part holding the event's own date or place goes whole; one left (Gala's
+          // « Heure ») is a text: a box alone stood on one side of its grid
+          units = units.filter(function (u) { return !holdsOut(u.el); });
+          var one = units.length === 1 && units[0].text.split('\n');
+          if (one) { if (one[0]) main.push(blk('text', 'simple', { kicker: units[0].label, title: one.shift(), body: one.join('\n'), sign: '' }, ground(sec))); }
+          else if (units.length) main.push(blk('infos', 'grille', { title: '', items: units.map(function (u) { return { icon: labelIcon(u.label), title: u.label, text: u.text }; }) }, ground(sec)));
+        } else {
           var lines = linesIn(sec).filter(function (l) { return !(promises && promises.contains(l.el)); });
-          if (lines.length) main.push(blk('text', 'simple', textBlock(lines), ground(sec)));
+          // Côme's « à la » with nothing before it (its date the event's, left out) joins nothing
+          if (lines.length && lines[0].el.matches('[data-edit="at"]')) lines.shift();
+          // what is left once the event's date and place are out: its labels alone (Naissance's
+          // « Dénomination ») or nothing makes no block
+          var labels = holdsOut(sec) && lines.every(function (l) { return l.el.matches(LABEL); });
+          if (lines.length && !labels) main.push(blk('text', 'simple', textBlock(lines), ground(sec)));
           if (promises) main.push(blk('infos', 'grille', { title: '', items: Array.prototype.filter.call(promises.querySelectorAll('li'), visible).map(function (li) {
             return { icon: ICON_OF(li.querySelector('use')), title: t(li.querySelector('b')), text: t(li.querySelector('p')) };
           }) }, ground(sec)));
@@ -515,26 +571,39 @@
       blocks.splice(at < 0 ? blocks.length : at, 0, placeBlk);
     }
     if (!doc.querySelector('.foot')) blocks.push(blk('footer', 'simple', { text: names }));
-    // the organiser's own texts, in their places
-    addPlus(blocks, content, 't:', wordBlk ? { intro: wordBlk } : null);
+    // the organiser's own texts, in their places: its word (its strips are text blocks too), its programme, its answer
+    var firstOf = function (type) { return blocks.filter(function (b) { return b.type === type; })[0] || null; };
+    addPlus(blocks, content, 't:', { intro: wordBlk, prog: firstOf('programme'), rsvp: firstOf('rsvp') });
     return { v: 2, theme: theme, blocks: blocks, meta: { from: boot.card || base.id, converted: true } };
   }
-  // The organiser's added texts (170c), into text blocks at their places.
-  // anchors: the blocks they follow, when a part's type is not enough (a
-  // classic card's word: its strips are text blocks too, 3 December)
-  function addPlus(blocks, content, pre, anchors) {
-    var at = String(content[pre + 'plus-at'] || '').split(',').map(function (s) { var m = /^(\d+)@(intro|prog|rsvp)$/.exec(s.trim()); return m ? { n: +m[1], at: m[2] } : null; }).filter(Boolean);
-    Object.keys(content).forEach(function (k) { var m = new RegExp('^' + pre.replace(':', '\\:') + 'plus-(\\d+)$').exec(k); if (m && !at.some(function (x) { return x.n === +m[1]; })) at.push({ n: +m[1], at: 'intro' }); });
-    at.forEach(function (x) {
-      var html = content[pre + 'plus-' + x.n]; if (!html) return;
-      var d = document.createElement('div'); d.innerHTML = String(html); var text = d.textContent.replace(/\s+/g, ' ').trim(); if (!text) return;
-      var b = blk('text', 'simple', { kicker: '', title: '', body: text, sign: '' });
-      var anchorType = { intro: 'text', prog: 'programme', rsvp: 'rsvp' }[x.at], i = -1;
-      var want = anchors && anchors[x.at];
-      blocks.forEach(function (bb, j) { if (i < 0 && (want ? bb === want : bb.type === anchorType)) i = j; });
-      if (x.at === 'rsvp') blocks.splice(i < 0 ? blocks.length : i, 0, b); else blocks.splice(i < 0 ? 1 : i + 1, 0, b);
+  // The organiser's added texts (170c), into text blocks at their places, in
+  // their order (each one came right after its place, the last first: 3
+  // December): under the word (intro), under the programme (prog), before the
+  // answer (rsvp). spots, on a classic card: the blocks those places are, a
+  // place the card has not handing its texts on as the card does (shared.js:
+  // to the word, the programme, the answer, else before the footer). On an
+  // animated card: the first block of the place's type, as before.
+  var FALL = { intro: ['intro', 'prog', 'rsvp'], prog: ['prog', 'intro', 'rsvp'], rsvp: ['rsvp', 'prog', 'intro'] };
+  function addPlus(blocks, content, pre, spots) {
+    // as the card lists them (shared.js's plusList): t:plus-at, then a text written before the list, under the word
+    var seen = {}, list = [];
+    String(content[pre + 'plus-at'] || '').split(',').forEach(function (s) { var m = /^(\d{1,3})@(intro|prog|rsvp)$/.exec(s.trim()); if (m && !seen[+m[1]]) { seen[+m[1]] = 1; list.push({ n: +m[1], at: m[2] }); } });
+    Object.keys(content).map(function (k) { var m = new RegExp('^' + pre.replace(':', '\\:') + 'plus-(\\d+)$').exec(k); return m ? +m[1] : 0; }).filter(Boolean).sort(function (a, b) { return a - b; })
+      .forEach(function (n) { if (!seen[n]) { seen[n] = 1; list.push({ n: n, at: 'intro' }); } });
+    var last = {};   // the text last put in each place: the next one follows it
+    list.forEach(function (x) {
+      var text = plainOf(content[pre + 'plus-' + x.n]); if (!text) return;
+      var b = blk('text', 'simple', { kicker: '', title: '', body: text, sign: '' }), g = x.at, anchor, i;
+      if (spots) { g = FALL[x.at].filter(function (a) { return spots[a]; })[0] || 'end'; anchor = spots[g]; }
+      else { var type = { intro: 'text', prog: 'programme', rsvp: 'rsvp' }[g]; anchor = blocks.filter(function (bb) { return bb.type === type; })[0]; }
+      if (g === 'end') anchor = blocks.filter(function (bb) { return bb.type === 'footer'; })[0];
+      // before the answer (or the footer): after the ones put there before
+      if (g === 'rsvp' || g === 'end') i = anchor ? blocks.indexOf(anchor) : blocks.length;
+      else i = last[g] ? blocks.indexOf(last[g]) + 1 : anchor ? blocks.indexOf(anchor) + 1 : 1;
+      blocks.splice(i, 0, b); last[g] = b;
     });
   }
+  S.addPlus = addPlus;
   // An animated card (/evenements/), its DOM as drawn for the organiser ([data-t] words).
   function harvestAnimated(doc, boot) {
     var root = doc.documentElement, cs = doc.defaultView.getComputedStyle(root), content = boot.content || {};

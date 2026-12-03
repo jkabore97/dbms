@@ -172,3 +172,82 @@ test("the table: only a card whose theme asks for it; every card before has none
   S.applyTheme(root, { corners: "doux" });
   assert.ok(!cls.has("st-decor-table"), "taken off with the switch, and absent from a theme without it");
 });
+
+// Corrected after review (3 December): the organiser's added texts (their
+// order, their places, read without running them), a photo the organiser
+// moved, the date as the server writes it. Reading a card from top to bottom
+// needs a real page: it was checked in a browser, not here.
+
+// An inert document, as the browser's DOMParser gives one: the words only, nothing loaded or run.
+const untagged = (s) => String(s).replace(/<[^>]*>/g, "");
+const parsed = [];
+page.DOMParser = class { parseFromString(s) { parsed.push(s); return { body: { textContent: untagged(s) } }; } };
+// The editor's own page: an element made in it takes the markup it is given
+// (an <img onerror> in it would run on the site).
+const live = [];
+const editorPage = { createElement: () => { let h = ""; return { set innerHTML(v) { live.push(v); h = v; }, get innerHTML() { return h; }, get textContent() { return untagged(h); } }; } };
+const inEditorPage = (fn) => { page.document = editorPage; try { return fn(); } finally { delete page.document; } };
+// An animated card's page as the converter reads it: its words by [data-t] (an intro, one step), every colour none.
+const said = (s) => Object.assign(new Node("p", [words(s)]), { classList: { contains: () => false } });
+const animated = (w) => ({ documentElement: {}, defaultView: { getComputedStyle: () => ({ getPropertyValue: () => "" }) }, getElementById: () => null,
+  querySelector: (sel) => { const m = /^\[data-t="([^"]+)"\]$/.exec(sel); return m && w[m[1]] != null ? said(w[m[1]]) : null; } });
+const PAGE = { intro: "Bienvenue à tous", "prog-0-0": "15 h", "prog-0-1": "Cérémonie", "prog-0-2": "Sous l’arche" };
+const shape = (doc) => Array.from(doc.blocks, (b) => (b.type === "text" ? b.props.body : b.type));   // the page's array, as data
+
+test("an animated card's added texts: several at one place keep their order (they came the last first)", () => {
+  const content = { "t:plus-1": "un", "t:plus-2": "<b>deux</b>", "t:plus-3": "trois", "t:plus-4": "quatre", "t:plus-5": "cinq", "t:plus-at": "1@intro,2@intro,3@prog,4@rsvp,5@rsvp" };
+  const doc = inEditorPage(() => S.harvestAnimated(animated(PAGE), { kind: "mariage", card: "anime_lettre", title: "Inès & Thomas", content }));
+  assert.deepEqual(shape(doc), ["cover", "Bienvenue à tous", "un", "deux", "programme", "trois", "countdown", "place", "quatre", "cinq", "rsvp", "album", "footer"]);
+});
+
+test("an added text is read in an inert document, never in an element of the editor's page", () => {
+  parsed.length = 0; live.length = 0;
+  const html = '<img src="x:y" onerror="window.ran = 1">Bonjour';
+  const doc = inEditorPage(() => S.harvestAnimated(animated(PAGE), { kind: "mariage", card: "anime_lettre", title: "A", content: { "t:plus-1": html, "t:plus-at": "1@intro" } }));
+  assert.deepEqual(live, [], "nothing written into the editor's page");
+  assert.ok(parsed.some((s) => s.includes(html)), "read by the inert parser");
+  assert.equal(doc.blocks.find((b) => b.type === "text" && b.props.body !== "Bienvenue à tous").props.body, "Bonjour");
+});
+
+test("a classic card's added texts, in their places as the card has them: a place it has not hands them on (shared.js)", () => {
+  // a converted card: its cover, its word, a strip (a text block too), its programme, the place, its answer, its footer
+  const b = (type, body) => ({ id: type + (body || ""), type, variant: "simple", props: body ? { body } : {} });
+  const placed = (has) => {
+    const all = { cover: b("cover"), word: b("text", "LE MOT"), strip: b("text", "LA BANDE"), programme: b("programme"), place: b("place"), rsvp: b("rsvp"), footer: b("footer") };
+    const blocks = ["cover", "word", "strip", "programme", "place", "rsvp", "footer"].filter((k) => has.includes(k) || ["cover", "strip", "place", "footer"].includes(k)).map((k) => all[k]);
+    const spot = (k) => (has.includes(k) ? all[k] : null);
+    S.addPlus(blocks, content, "t:", { intro: spot("word"), prog: spot("programme"), rsvp: spot("rsvp") });
+    return blocks.map((x) => x.props.body || x.type);
+  };
+  // as the card lists them, in reading order; 5, written before the list, under the word
+  const content = { "t:plus-1": "un", "t:plus-4": "quatre", "t:plus-2": "deux", "t:plus-3": "trois", "t:plus-5": "cinq", "t:plus-at": "1@intro,4@intro,2@prog,3@rsvp" };
+  assert.deepEqual(placed(["word", "programme", "rsvp"]), ["cover", "LE MOT", "un", "quatre", "cinq", "LA BANDE", "programme", "deux", "place", "trois", "rsvp", "footer"],
+    "under the word (not the strip), under the programme, before the answer");
+  assert.deepEqual(placed(["programme", "rsvp"]), ["cover", "LA BANDE", "programme", "un", "quatre", "deux", "cinq", "place", "trois", "rsvp", "footer"], "the word hidden: under the programme");
+  assert.deepEqual(placed(["rsvp"]), ["cover", "LA BANDE", "place", "un", "quatre", "deux", "trois", "cinq", "rsvp", "footer"], "nor a programme: before the answer");
+  assert.deepEqual(placed(["word"]), ["cover", "LE MOT", "un", "quatre", "deux", "trois", "cinq", "LA BANDE", "place", "footer"], "no programme, no answer: under the word");
+  assert.deepEqual(placed([]), ["cover", "LA BANDE", "place", "un", "quatre", "deux", "trois", "cinq", "footer"], "none of the three: before the footer");
+});
+
+test("a model's photo the organiser moved in its frame (p:<key> { pos } without a key of its own) keeps where it was moved", () => {
+  const img = { src: "https://marakaj.com/cartes/img/wed-lake.jpg", getAttribute: () => "img/wed-lake.jpg" };
+  const plain = (x) => JSON.parse(JSON.stringify(x));
+  assert.deepEqual(plain(S.picFrom({ "p:p1": { pos: "10% 90%" } }, "p1", img)), { stock: "wed-lake", pos: [10, 90] });
+  assert.deepEqual(plain(S.picFrom({ "p:p1": { pos: "37.5% 62.5%" } }, "p1", img)), { stock: "wed-lake", pos: [37.5, 62.5] });
+  assert.deepEqual(plain(S.picFrom({}, "p1", img)), { stock: "wed-lake", pos: [50, 50] }, "not moved: in the middle, as before");
+});
+
+test("the date the server writes at a card's creation is the event's own (Studio draws it live); the organiser's words are theirs", () => {
+  // event_date_fr, as the server writes it: « Samedi 12 décembre 2026 · 18 h », « … · 18 h 30 »
+  const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"], MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  const server = (d) => { const s = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} · ${d.getUTCHours()} h${d.getUTCMinutes() ? " " + String(d.getUTCMinutes()).padStart(2, "0") : ""}`; return s[0].toUpperCase() + s.slice(1); };
+  for (let i = 0; i < 400; i++) {
+    const d = new Date(Date.UTC(2026, 0, 1 + i, (i * 7) % 24, [0, 5, 30, 45][i % 4]));
+    assert.ok(S.liveDate(server(d)), server(d));
+  }
+  assert.ok(S.liveDate("Samedi 12 décembre 2026 · 18 h"));
+  assert.ok(S.liveDate("samedi 12 décembre 2026 · 18 h 30"), "no-break spaces, small letters");
+  for (const own of ["Le premier samedi de mai", "Samedi 12 décembre", "Samedi 12 décembre 2026", "Samedi 12 décembre 2026, à partir de 16 h", "Le 1er septembre\nà", "12·12·26", "Samedi\n24 avril", ""]) {
+    assert.equal(S.liveDate(own), false, JSON.stringify(own));
+  }
+});

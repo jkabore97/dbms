@@ -615,7 +615,8 @@
     // the stickers (173): touched to add, dragged on the cover to place
     if (b.type === 'cover') h += '<p class="ed-lab">Autocollants · glissez-les sur la couverture</p><div class="ed-row ed-stk-add">' + S.STICKERS.map(function (e) { return '<button type="button" class="ed-chip" data-addstk="' + e + '">' + e + '</button>'; }).join('') + '</div>' +
       ((p.stickers || []).length ? '<div class="ed-list" style="margin-top:8px">' + p.stickers.map(function (x, i) {
-        return '<div class="ed-list-it"><span style="font-size:22px">' + x.e + '</span><input class="ed-range" type="range" min="6" max="40" data-stksize="' + i + '" value="' + Math.round((+x.s || 2.6) * 10) + '" aria-label="Taille"><button type="button" data-stkdel="' + i + '" aria-label="Retirer">✕</button></div>';
+        // the document's sign, escaped like any of its words (the card draws only its list's; 3 December)
+        return '<div class="ed-list-it"><span style="font-size:22px">' + esc(x.e) + '</span><input class="ed-range" type="range" min="6" max="40" data-stksize="' + i + '" value="' + Math.round((+x.s || 2.6) * 10) + '" aria-label="Taille"><button type="button" data-stkdel="' + i + '" aria-label="Retirer">✕</button></div>';
       }).join('') + '</div>' : '');
     if (b.type === 'photo' || b.type === 'free') h += '<p class="ed-lab">La photo</p><div class="ed-row">' + photoBtn('photo', 'Changer la photo') + '</div>';
     if (b.type === 'free') h += field('button', 'Texte du bouton (facultatif)', 'text', 'Voir le plan') + field('href', 'Lien du bouton', 'url', 'https://…');
