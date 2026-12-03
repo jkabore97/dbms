@@ -620,7 +620,7 @@
     if (b.type === 'photo' || b.type === 'free') h += '<p class="ed-lab">La photo</p><div class="ed-row">' + photoBtn('photo', 'Changer la photo') + '</div>';
     if (b.type === 'free') h += field('button', 'Texte du bouton (facultatif)', 'text', 'Voir le plan') + field('href', 'Lien du bouton', 'url', 'https://…');
     if (b.type === 'button') h += field('label', 'Texte du bouton') + field('href', 'Lien', 'url', 'https://…');
-    if (b.type === 'calendar') h += field('label', 'Texte du bouton');
+    if (b.type === 'calendar') h += field('label', 'Texte du bouton') + check('showDate', 'Afficher la date au-dessus du bouton', true);
     if (b.type === 'tickets') h += field('label', 'Texte du bouton');
     if (b.type === 'place') h += field('href', 'Itinéraire : le lien Google Maps du lieu', 'url', 'https://maps.app.goo.gl/…') +
       '<p class="ed-help">Dans Google Maps, touchez le lieu, « Partager », « Copier le lien », puis collez-le ici. Sans lien, l’itinéraire cherche le nom du lieu.</p>';
@@ -650,7 +650,9 @@
       var arr = p[L[0]] || [];
       h += '<p class="ed-lab">' + (b.type === 'gallery' ? 'Les photos' : 'Les éléments') + ' — glissez « ⠿ » pour l’ordre</p><div class="ed-list ed-items">' + arr.map(function (it, i) {
         var label = b.type === 'gallery' ? 'Photo ' + (i + 1) : ((it && it[L[1]]) || '(vide)');
-        return '<div class="ed-list-it">' + handle(label) + (b.type === 'gallery' ? '<button type="button" data-photo="photos.' + i + '" style="width:42px;background:#333 url(\'' + esc(S.picSrc(it, ctx, 200)) + '\') center/cover"></button>' : '') +
+        // a programme « Photos » (Bouquet's moments): each step's picture, as a gallery's
+        var pp = b.type === 'gallery' ? 'photos.' + i : (b.type === 'programme' && b.variant === 'photos' ? 'items.' + i + '.photo' : ''), pv = pp ? (b.type === 'gallery' ? it : it && it.photo) : null;
+        return '<div class="ed-list-it">' + handle(label) + (pp ? '<button type="button" data-photo="' + pp + '" aria-label="La photo" style="width:42px;background:#333 url(\'' + esc(S.picSrc(pv, ctx, 200)) + '\') center/cover"></button>' : '') +
           '<span>' + esc(label) + '</span>' + (L[2] ? iconSelect(it && it.icon, 'data-icon="' + i + '"') : '') +
           '<button type="button" data-rm="' + i + '" aria-label="Retirer">✕</button></div>';
       }).join('') + '</div><div class="ed-row" style="margin-top:8px"><button type="button" class="ed-chip" data-additem="' + L[0] + '">+ Ajouter</button></div>';

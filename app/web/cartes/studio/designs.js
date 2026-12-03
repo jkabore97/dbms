@@ -167,6 +167,13 @@
     hommage: { text: '#eeece6', rsvp: 'accent' }, dot: { text: 'back', rsvp: 'accent', footer: 'back' }
   };
   S.GROUNDS = GROUNDS;
+  // Each classic template's programme as drawn, in Studio's looks (3 December):
+  // the converter and « Repartir du modèle » lay it out so.
+  var PROG_LOOK = { rivage: 'icones', come: 'icones', cimbrone: 'colonnes', ravello: 'colonnes', anniv: 'pastilles', naissance: 'cartes', bouquet: 'photos',
+    jardin: 'timeline', minuit: 'timeline', sahel: 'lignes', bapteme: 'lignes', diplome: 'lignes', gala: 'lignes', hommage: 'lignes', dot: 'lignes' };
+  S.PROG_LOOK = PROG_LOOK;
+  // Bouquet's « moments », each on the model's own photo
+  var MOMENTS = ['wed-table', 'garden-2', 'wed-couple-2'];
   S.starter = function (designId, ctx) {
     var d = design(designId) || designFor(ctx.card, ctx.kind), k = kindOf(ctx.kind), title = ctx.title || 'Vos prénoms';
     var two = title.split(/\s*(?:&|\bet\b)\s*/);
@@ -176,7 +183,9 @@
       blk('text', 'simple', { kicker: '', title: k.word, body: k.body, sign: two.length > 1 ? two.join(' & ') : '' }, on('text', { sep: 'fleur' }))
     ];
     if (k.families) blocks.push(blk('families', 'cote', { title: 'Les familles', left: 'Famille ' + (two[0] || ''), leftNote: '', right: 'Famille ' + (two[1] || ''), rightNote: '', joiner: '&' }, on('families', { bg: 'soft' })));
-    blocks.push(blk('programme', 'timeline', { title: k.prog, intro: k.progIntro, showTimes: true, items: JSON.parse(JSON.stringify(k.items)) }, on('programme', null)));
+    var look = PROG_LOOK[d.id] || 'timeline', its = JSON.parse(JSON.stringify(k.items));
+    if (look === 'photos') its.forEach(function (x, i) { x.photo = { stock: MOMENTS[i % MOMENTS.length], pos: [50, 50] }; });
+    blocks.push(blk('programme', look, { title: k.prog, intro: k.progIntro, showTimes: true, items: its }, on('programme', null)));
     blocks.push(blk('countdown', 'grand', { title: 'Plus que', doneText: 'C’est aujourd’hui !' }, on('countdown', { bg: 'accent' })));
     blocks.push(blk('place', 'simple', { title: 'Le lieu', name: ctx.place || 'Le lieu', address: '', note: '' }));
     blocks.push(blk('rsvp', 'carte', { title: k.rsvp, lead: k.rsvpLead, yes: 'Je viens', no: 'Je ne peux pas', askPhone: true, pass: false }, on('rsvp', sceneStyle(d) || { bg: 'back' })));
@@ -214,7 +223,10 @@
   function picFrom(content, key, img) {
     var c = content && content['p:' + key];
     if (c && c.key) { var pos = /^(\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%$/.exec(c.pos || ''); return { key: c.key, pos: pos ? [+pos[1], +pos[2]] : [50, 50] }; }
-    var st = stockOf(img && img.getAttribute('src'));
+    // the model's own photo, as the page resolves it: the card writes « img/x.jpg »
+    // under <base href="/cartes/">, read as is it never matched « /img/ »
+    // (3 December: every template's photos were lost, its hero replaced)
+    var st = stockOf(img && (img.src || img.getAttribute('src')));
     return st ? { stock: st, pos: [50, 50] } : null;
   }
   var FONT_MATCH = [[/cormorant garamond/i, 'cormorant'], [/cormorant/i, 'cormorant'], [/playfair/i, 'playfair'], [/bodoni/i, 'bodoni'], [/cinzel/i, 'cinzel'], [/italiana/i, 'italiana'],
@@ -243,6 +255,9 @@
   // A programme whose hours stand in its details (Cimbrone: « Vendredi 19
   // sept. / 19 h / Terrasse de la villa »): the hour as the step's time.
   var HOUR = /^(\d{1,2}\s*h(\s*\d{2})?|midi|minuit)$/i;
+  // or before the details, « 15 H · Sous la tonnelle » (a kind's programme on a
+  // template whose steps have no hour of their own: Cimbrone, Ravello)
+  var HOUR_LEAD = /^(\d{1,2}\s*h(?:\s*\d{2})?|midi|minuit)\s+·\s+(\S[\s\S]*)$/i;
   function hourOut(time, detail) {
     if (time || !detail) return { time: time, detail: detail };
     var lines = detail.split('\n');
@@ -250,6 +265,8 @@
       var h = lines[i].trim(); lines.splice(i, 1);
       return { time: h, detail: lines.join('\n') };
     }
+    var lead = HOUR_LEAD.exec(lines[0].trim());
+    if (lead) { lines[0] = lead[2]; return { time: lead[1], detail: lines.join('\n') }; }
     return { time: time, detail: detail };
   }
   S.hourOut = hourOut;
@@ -306,63 +323,206 @@
       if (under && top && Math.abs(under[0] - top[0]) + Math.abs(under[1] - top[1]) + Math.abs(under[2] - top[2]) > 24) theme.decor = 'table';
     }
     var ground = function (el) { return groundOf(el, theme, card); };
-    var blocks = [], k = kindOf(boot.kind);
-    // the cover
-    var names = spaced(doc.querySelector('[data-edit="names"]')) || boot.title || '';
-    var heroSlot = doc.querySelector('[data-pic="hero"]');
-    blocks.push(blk('cover', base.cover, { kicker: t(doc.querySelector('[data-edit="kicker"]')) || k.kicker, names: names, sub: t(doc.querySelector('[data-edit="sub"]')),
-      photo: picFrom(content, 'hero', heroSlot && heroSlot.querySelector('img')) || (base.photo ? { stock: base.photo, pos: [50, 40] } : null), showDate: true, showPlace: true }));
-    // the word (or the welcome)
-    var wt = doc.querySelector('[data-role="word-title"]'), ws = (wt && wt.closest('section')) || doc.querySelector('section.word, section.welcome');
-    if (ws && visible(ws)) {
-      var paras = Array.prototype.filter.call(ws.querySelectorAll('p, blockquote'), function (p) { return !p.closest('.slot') && p !== wt && !p.classList.contains('eyebrow') && !p.classList.contains('plus') && t(p); });
-      var sign = ws.querySelector('.sign, cite');
-      blocks.push(blk('text', 'simple', { kicker: t(ws.querySelector('.eyebrow')), title: t(wt) || t(ws.querySelector('h2')), body: paras.map(t).join('\n\n'), sign: t(sign) }, ground(wt || ws)));
+    var blocks = [], k = kindOf(boot.kind), host = card || doc.body;
+    // the part of the card [el] stands in (one of the card's children)
+    var partOf = function (el) { while (el && el.parentElement && el.parentElement !== host) el = el.parentElement; return el && el.parentElement === host ? el : null; };
+    var namesEl = doc.querySelector('[data-edit="names"]'), coverEl = namesEl ? partOf(namesEl) : null;
+    var names = spaced(namesEl) || boot.title || '';
+    var inCover = function (sel) { var e = coverEl && coverEl.querySelector(sel); return e && visible(e) ? e : null; };
+    // the date and the place the card writes under its cover (its strip): not twice
+    var below = function (sel) { return Array.prototype.some.call(doc.querySelectorAll(sel), function (e) { return visible(e) && !(coverEl && coverEl.contains(e)) && !!t(e); }); };
+    // the cover: its own words only — a kicker the card puts further down (Bouquet's) is read there
+    var heroSlot = doc.querySelector('[data-pic="hero"]'), kick = inCover('[data-edit="kicker"]'), placeIn = inCover('[data-edit="place"]'), ann = inCover('[data-edit="ann"]');
+    var cover = blk('cover', base.cover, { kicker: kick ? t(kick) : '', names: names, sub: t(inCover('[data-edit="sub"]')) || t(inCover('[data-edit="years"]')),
+      photo: picFrom(content, 'hero', heroSlot && heroSlot.querySelector('img')) || (base.photo ? { stock: base.photo, pos: [50, 40] } : null),
+      showDate: !below('[data-edit="date"]'), showPlace: !below('[data-edit="place"]') });
+    if (placeIn && t(placeIn) && t(placeIn) !== String(boot.place || '').trim()) cover.props.placeText = t(placeIn);
+    var wtEl = doc.querySelector('[data-role="word-title"]'), wordEl = partOf(wtEl) || partOf(doc.querySelector('section.word, section.welcome'));
+    var wordBlk = null, look = PROG_LOOK[base.id] || 'timeline', placeBlk = blk('place', 'simple', { title: 'Le lieu', name: boot.place || '', address: '', note: '', href: mapOf(content) }), placed = false;
+
+    // A part's words, each element once, in order (its line breaks kept); the
+    // photos, links, buttons and words read elsewhere (the answer's, the
+    // album's, the programme's titles) left out.
+    var SKIP = '.slot, [data-pic], a, button, svg, canvas, script, style, form, .tag, .and, .logo, .plus, .xmove, [data-edit^="plus-"], ' +
+      '[data-role="rsvp-title"], [data-role="rsvp-lead"], [data-role="album-title"], [data-role="album-lead"], [data-role="prog-title"], [data-role="prog-intro"]';
+    function own(el) { return Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); }); }
+    function linesIn(el) {
+      var out = [];
+      (function walk(e) {
+        Array.prototype.forEach.call(e.children, function (c) {
+          if (!visible(c) || c.matches(SKIP)) return;
+          if (own(c) || !c.children.length || c.matches('br, sup, sub, em, i, span:not([class])') ) { var s = t(c); if (s) out.push({ el: c, text: s }); } else walk(c);
+        });
+      })(el);
+      return out;
     }
-    // the photos of the model, then the organiser's gallery
-    var photos = [];
-    Array.prototype.forEach.call(doc.querySelectorAll('.pics .slot[data-pic], .xpics .slot[data-pic]'), function (s) {
-      if (!visible(s)) return; var p = picFrom(content, s.getAttribute('data-pic'), s.querySelector('img')); if (p) photos.push(p);
+    // a strip of labelled parts (« Le jour » › « Samedi 24 avril, 15 h »): each part's label and words
+    function unitsOf(sec) {
+      var parts = Array.prototype.filter.call(sec.children, function (c) { return visible(c) && !c.matches(SKIP) && linesIn(c).length; });
+      if (parts.length < 2) return null;
+      var units = parts.map(function (c) {
+        var lab = Array.prototype.filter.call(c.children, function (x) { return x.matches('.k, .mono, small, b'); })[0];
+        return lab ? { label: t(lab), text: linesIn(c).filter(function (l) { return l.el !== lab && !lab.contains(l.el); }).map(function (l) { return l.text; }).join('\n') } : null;
+      });
+      return units.every(Boolean) ? units : null;
+    }
+    function labelIcon(s) {
+      s = String(s || '').toLowerCase();
+      return /lieu|^où|adresse|église|salle/.test(s) ? 'pin' : /heure|horaire/.test(s) ? 'clock' : /parrain|marraine|famille|témoin/.test(s) ? 'heart' :
+        /poids|taille/.test(s) ? 'child' : /jour|date|quand|née?\b|cérémonie|dénomination/.test(s) ? 'calendar' : 'star';
+    }
+    // a few lines as a text block: a small label first (kicker), a title (its heading, else its first line), the rest
+    function textBlock(lines) {
+      var l = lines.slice(), kicker = '', sign = '';
+      if (l.length > 1 && l[0].el.matches('.eyebrow, .k, .mono, small, .kicker')) kicker = l.shift().text;
+      var h = l.filter(function (x) { return /^H[1-6]$/.test(x.el.tagName); })[0] || l[0];
+      if (h) l.splice(l.indexOf(h), 1);
+      if (l.length && l[l.length - 1].el.matches('.sign, cite')) sign = l.pop().text;
+      return { kicker: kicker, title: h ? h.text : '', body: l.map(function (x) { return x.text; }).join('\n'), sign: sign };
+    }
+    // a part's photos (not the cover's, not the programme's moments): one alone, or a few side by side
+    function photosOf(sec) {
+      var slots = Array.prototype.filter.call(sec.querySelectorAll('[data-pic]'), function (s) { return s.getAttribute('data-pic') !== 'hero' && visible(s) && !s.closest('.moments'); });
+      var groups = [];
+      slots.forEach(function (s) { var g = groups.filter(function (x) { return x.parent === s.parentElement; })[0]; if (g) g.slots.push(s); else groups.push({ parent: s.parentElement, slots: [s] }); });
+      return groups.map(function (g) {
+        var pics = g.slots.map(function (s) { return picFrom(content, s.getAttribute('data-pic'), s.querySelector('img')); }).filter(Boolean), first = g.slots[0];
+        if (!pics.length) return null;
+        if (pics.length > 1) return { el: first, block: blk('gallery', pics.length >= 3 ? 'mosaique' : 'grille', { title: '', photos: pics }, ground(sec)) };
+        // across the card: full width; in a frame (Rivage, Côme) or smaller: framed
+        var wide = g.slots.length === 1 && !first.closest('.frame') && first.getBoundingClientRect().width >= 0.85 * host.getBoundingClientRect().width;
+        return { el: first, block: blk('photo', wide ? 'plein' : 'cadre', { photo: pics[0], caption: '' }, ground(sec)) };
+      }).filter(Boolean);
+    }
+    // where a part's words start: its photos before go before its blocks, the others after
+    function wordsStart(sec) {
+      var all = sec.querySelectorAll('[data-edit], h1, h2, h3, p, b, blockquote, li, form, .album-box, [data-prog], [data-count], .moments');
+      for (var i = 0; i < all.length; i++) {
+        var e = all[i];
+        if (e.closest('.slot, [data-pic]') || !(e.matches('form') || visible(e))) continue;
+        if (e.matches('form, .album-box, [data-prog], [data-count], .moments') || t(e)) return e;
+      }
+      return null;
+    }
+    function steps(pl) {
+      return Array.prototype.filter.call(pl.querySelectorAll('li'), visible).map(function (li) {
+        // details the card does not draw (Rivage's icons hide them) are not its words
+        var s = li.querySelector('[data-s]'), sShown = s && doc.defaultView.getComputedStyle(s).display !== 'none';
+        var at = hourOut(t(li.querySelector('[data-t]')), sShown ? t(s) : '');
+        return { time: at.time, title: t(li.querySelector('[data-b]')), detail: at.detail, icon: ICON_OF(li.querySelector('use')) };
+      });
+    }
+    // the small line over a programme (« Le programme », « Le week-end »)
+    function progKicker(sec, pl) { var e = sec.querySelector('[data-edit="prog-k"], .eyebrow'); return e && visible(e) && !(pl && pl.contains(e)) ? e : null; }
+
+    // One part of the card, in its place: its photos, its blocks, its « Ajouter à l'agenda ».
+    function readPart(sec) {
+      var main = [], before = [], after = [], start = wordsStart(sec), last = blocks[blocks.length - 1];
+      photosOf(sec).forEach(function (p) { (!start || (p.el.compareDocumentPosition(start) & 4) ? before : after).push(p.block); });
+      var q = function (sel) { var e = sec.matches(sel) ? sec : sec.querySelector(sel); return e && visible(e) ? e : null; };
+      // Since 183 the form stays in the page, hidden, behind « Confirmer ma
+      // présence »: its part says whether the answer is shown.
+      // the album's part too: a closed album hides its box (and says so) — no block, as before
+      var form = sec.querySelector('form.rsvp'), pl = q('[data-prog]'), moments = q('.moments'), inf = q('ul.infos'), al = sec.querySelector('.album-box'), cd = q('[data-count]');
+      if (form) {
+        if (!placed) { main.push(placeBlk); placed = true; }
+        main.push(blk('rsvp', 'carte', { title: t(doc.querySelector('[data-role="rsvp-title"]')) || k.rsvp, lead: t(doc.querySelector('[data-role="rsvp-lead"]')) || k.rsvpLead, yes: 'Je viens', no: 'Je ne peux pas', askPhone: true, pass: passOn(content, boot) }, ground(sec.querySelector('.presence') || sec)));
+      } else if (pl) {
+        var noTimes = !!pl.querySelector('[data-t].is-off, [data-t].is-blank'), pt = sec.querySelector('[data-role="prog-title"]'), pk = progKicker(sec, pl);
+        var pp = { title: pt ? t(pt) : '', intro: t(sec.querySelector('[data-role="prog-intro"]')), showTimes: !noTimes, items: steps(pl) };
+        if (pk) pp.kicker = t(pk);
+        main.push(blk('programme', look, pp, ground(pl)));
+      } else if (moments) {
+        // Bouquet's « moments »: each step on its photo, « 15 h · Cérémonie »
+        var mk = progKicker(sec, null);
+        main.push(blk('programme', 'photos', { kicker: t(mk), title: '', intro: '', showTimes: true, items: Array.prototype.filter.call(moments.querySelectorAll('.moment'), visible).map(function (m) {
+          var s = m.querySelector('[data-pic]'), w = t(m.querySelector('b')), cut = /^(.+?)\s+·\s+(.+)$/.exec(w);
+          var it = { time: cut ? cut[1] : '', title: cut ? cut[2] : w, detail: t(m.querySelector('p')), icon: ICON_OF(m.querySelector('use')) }, ph = s && picFrom(content, s.getAttribute('data-pic'), s.querySelector('img'));
+          if (ph) it.photo = ph;
+          return it;
+        }) }, ground(moments)));
+      } else if (inf) {
+        main.push(blk('infos', 'liste', { title: t(sec.querySelector('.eyebrow, h2')) || 'Bon à savoir',
+          items: Array.prototype.filter.call(inf.querySelectorAll('li'), visible).map(function (li) {
+            var a = li.querySelector('a[href^="https://"]');
+            return { icon: ICON_OF(li.querySelector('use')), title: t(li.querySelector('b')), text: t(li.querySelector('p')), href: a ? a.getAttribute('href') : '', hrefLabel: a ? t(a) : '' };
+          }) }, ground(inf)));
+        if (!placed) { main.push(placeBlk); placed = true; }
+      } else if (al) {
+        if (visible(al) && boot.album_on !== false) main.push(blk('album', 'grille', { title: t(doc.querySelector('[data-role="album-title"]')) || k.album, lead: t(doc.querySelector('[data-role="album-lead"]')) || k.albumLead }, ground(sec)));
+      } else if (sec.matches('.foot')) {
+        main.push(blk('footer', 'simple', { text: names }, ground(sec)));
+      } else if (cd) {
+        main.push(blk('countdown', 'grand', { title: 'Plus que', doneText: 'C’est aujourd’hui !' }, ground(cd.parentElement)));
+      } else if (sec === wordEl) {
+        // the word (or the welcome)
+        // its small label (« Bienvenue », Gala's « Le mot ») as the kicker, not its first paragraph
+        var wt = wtEl && sec.contains(wtEl) ? wtEl : null, wk = sec.querySelector('.eyebrow, [data-edit="word-k"]');
+        var paras = Array.prototype.filter.call(sec.querySelectorAll('p, blockquote'), function (p) { return !p.closest('.slot') && p !== wt && p !== wk && !p.classList.contains('eyebrow') && !p.classList.contains('plus') && visible(p) && t(p); });
+        wordBlk = blk('text', 'simple', { kicker: t(wk), title: t(wt) || t(sec.querySelector('h2')), body: paras.map(t).join('\n\n'), sign: t(sec.querySelector('.sign, cite')) }, ground(wt || sec));
+        main.push(wordBlk);
+      } else if (sec.tagName === 'HR') {
+        main.push(blk('divider', 'ligne', {}));
+      } else if (sec.matches('[data-edit="count-l"]') && last && last.type === 'countdown') {
+        last.props.title = t(sec);   // Minuit's « avant la première danse », over its numbers
+      } else if (sec.querySelector('.and')) {
+        // the two families (Dot): « La famille de » › the names, « & »
+        var fam = Array.prototype.filter.call(sec.children, function (c) { return visible(c) && !c.matches('.and') && linesIn(c).length; }).map(function (c) {
+          var lab = c.querySelector('.k'); return { label: t(lab), name: linesIn(c).filter(function (l) { return l.el !== lab; }).map(function (l) { return l.text; }).join('\n') };
+        });
+        if (fam.length === 2) {
+          var same = fam[0].label === fam[1].label;
+          main.push(blk('families', 'cote', { title: same ? fam[0].label : '', left: fam[0].name, leftNote: same ? '' : fam[0].label, right: fam[1].name, rightNote: same ? '' : fam[1].label, joiner: t(sec.querySelector('.and')) || '&' }, ground(sec)));
+        }
+      } else {
+        // a strip: labelled parts side by side (« Le jour », « Le lieu »; Parrain, Marraine;
+        // the baby's first numbers) as a grid; else its lines as a text (its date and place
+        // as written, Sahel's « Réservez la date »); Bouquet's promises as a grid under it
+        var promises = q('ul.promises'), units = promises ? null : unitsOf(sec);
+        if (units) main.push(blk('infos', 'grille', { title: '', items: units.map(function (u) { return { icon: labelIcon(u.label), title: u.label, text: u.text }; }) }, ground(sec)));
+        else {
+          var lines = linesIn(sec).filter(function (l) { return !(promises && promises.contains(l.el)); });
+          if (lines.length) main.push(blk('text', 'simple', textBlock(lines), ground(sec)));
+          if (promises) main.push(blk('infos', 'grille', { title: '', items: Array.prototype.filter.call(promises.querySelectorAll('li'), visible).map(function (li) {
+            return { icon: ICON_OF(li.querySelector('use')), title: t(li.querySelector('b')), text: t(li.querySelector('p')) };
+          }) }, ground(sec)));
+        }
+      }
+      // « Ajouter à l'agenda » (the button, under the card's own date)
+      var cal = !form && sec.querySelector('a[href*="calendar.google.com"]');
+      if (cal && visible(cal)) main.push(blk('calendar', 'bouton', { title: '', label: t(cal) || 'Ajouter à l’agenda', showDate: false }));
+      blocks.push.apply(blocks, before.concat(main, after));
+    }
+
+    var kids = Array.prototype.filter.call(host.children, function (n) { return visible(n) && !n.matches('script, style, template, link'); });
+    var seen = !coverEl;
+    if (seen) blocks.push(cover);
+    kids.forEach(function (sec) {
+      // before the cover: its bars and bands (a logo, « Répondre »)
+      if (!seen) {
+        if (sec !== coverEl) return;
+        seen = true; blocks.push(cover);
+        // Hommage's announcement, under the names
+        if (ann && t(ann)) blocks.push(blk('text', 'simple', { kicker: '', title: '', body: t(ann), sign: '' }, ground(ann)));
+        return;
+      }
+      readPart(sec);
     });
-    // the programme
-    var pl = doc.querySelector('[data-prog]');
-    if (pl && visible(pl)) {
-      var noTimes = !!(doc.querySelector('[data-prog] [data-t].is-off, [data-prog] [data-t].is-blank'));
-      blocks.push(blk('programme', 'timeline', { title: t(doc.querySelector('[data-role="prog-title"]')) || k.prog, intro: t(doc.querySelector('[data-role="prog-intro"]')), showTimes: !noTimes,
-        items: Array.prototype.filter.call(pl.querySelectorAll('li'), visible).map(function (li) {
-          var at = hourOut(t(li.querySelector('[data-t]')), t(li.querySelector('[data-s]')));
-          return { time: at.time, title: t(li.querySelector('[data-b]')), detail: at.detail, icon: ICON_OF(li.querySelector('use')) };
-        }) }, ground(pl)));
+    // the place (« Itinéraire ») where the card has no « Bon à savoir »: before the answer
+    if (!placed) {
+      var at = -1;
+      blocks.forEach(function (b, i) { if (at < 0 && (b.type === 'rsvp' || b.type === 'album' || b.type === 'footer')) at = i; });
+      blocks.splice(at < 0 ? blocks.length : at, 0, placeBlk);
     }
-    if (photos.length) blocks.push(blk('gallery', photos.length >= 3 ? 'mosaique' : 'grille', { title: '', photos: photos }, ground(doc.querySelector('.pics, .xpics'))));
-    var cd = doc.querySelector('[data-count]');
-    if (cd && visible(cd)) blocks.push(blk('countdown', 'grand', { title: 'Plus que', doneText: 'C’est aujourd’hui !' }, ground(cd.parentElement)));
-    // Bon à savoir
-    var inf = doc.querySelector('ul.infos');
-    if (inf && visible(inf)) {
-      blocks.push(blk('infos', 'liste', { title: t(inf.closest('section') && inf.closest('section').querySelector('.eyebrow, h2')) || 'Bon à savoir',
-        items: Array.prototype.filter.call(inf.querySelectorAll('li'), visible).map(function (li) {
-          var a = li.querySelector('a[href^="https://"]');
-          return { icon: ICON_OF(li.querySelector('use')), title: t(li.querySelector('b')), text: t(li.querySelector('p')), href: a ? a.getAttribute('href') : '', hrefLabel: a ? t(a) : '' };
-        }) }, ground(inf)));
-    }
-    blocks.push(blk('place', 'simple', { title: 'Le lieu', name: boot.place || '', address: '', note: '', href: mapOf(content) }));
-    // the answer, the album, the footer
-    // Since 183 the form stays in the page, hidden, behind « Confirmer ma
-    // présence »: its section says whether the answer is shown (a card read
-    // since then came without its answer).
-    var form = doc.querySelector('form.rsvp'), asec = form && (form.closest('section') || form.parentElement);
-    if (form && visible(asec)) blocks.push(blk('rsvp', 'carte', { title: t(doc.querySelector('[data-role="rsvp-title"]')) || k.rsvp, lead: t(doc.querySelector('[data-role="rsvp-lead"]')) || k.rsvpLead, yes: 'Je viens', no: 'Je ne peux pas', askPhone: true, pass: passOn(content, boot) }, ground(asec.querySelector('.presence') || asec)));
-    var al = doc.querySelector('.album-box');
-    if (al && visible(al) && boot.album_on !== false) blocks.push(blk('album', 'grille', { title: t(doc.querySelector('[data-role="album-title"]')) || k.album, lead: t(doc.querySelector('[data-role="album-lead"]')) || k.albumLead }, ground(al.closest('section') || al)));
-    var foot = doc.querySelector('.foot');
-    if (!foot || visible(foot)) blocks.push(blk('footer', 'simple', { text: names }, foot ? ground(foot) : null));
+    if (!doc.querySelector('.foot')) blocks.push(blk('footer', 'simple', { text: names }));
     // the organiser's own texts, in their places
-    addPlus(blocks, content, 't:');
+    addPlus(blocks, content, 't:', wordBlk ? { intro: wordBlk } : null);
     return { v: 2, theme: theme, blocks: blocks, meta: { from: boot.card || base.id, converted: true } };
   }
   // The organiser's added texts (170c), into text blocks at their places.
-  function addPlus(blocks, content, pre) {
+  // anchors: the blocks they follow, when a part's type is not enough (a
+  // classic card's word: its strips are text blocks too, 3 December)
+  function addPlus(blocks, content, pre, anchors) {
     var at = String(content[pre + 'plus-at'] || '').split(',').map(function (s) { var m = /^(\d+)@(intro|prog|rsvp)$/.exec(s.trim()); return m ? { n: +m[1], at: m[2] } : null; }).filter(Boolean);
     Object.keys(content).forEach(function (k) { var m = new RegExp('^' + pre.replace(':', '\\:') + 'plus-(\\d+)$').exec(k); if (m && !at.some(function (x) { return x.n === +m[1]; })) at.push({ n: +m[1], at: 'intro' }); });
     at.forEach(function (x) {
@@ -370,7 +530,8 @@
       var d = document.createElement('div'); d.innerHTML = String(html); var text = d.textContent.replace(/\s+/g, ' ').trim(); if (!text) return;
       var b = blk('text', 'simple', { kicker: '', title: '', body: text, sign: '' });
       var anchorType = { intro: 'text', prog: 'programme', rsvp: 'rsvp' }[x.at], i = -1;
-      blocks.forEach(function (bb, j) { if (bb.type === anchorType && i < 0) i = j; });
+      var want = anchors && anchors[x.at];
+      blocks.forEach(function (bb, j) { if (i < 0 && (want ? bb === want : bb.type === anchorType)) i = j; });
       if (x.at === 'rsvp') blocks.splice(i < 0 ? blocks.length : i, 0, b); else blocks.splice(i < 0 ? 1 : i + 1, 0, b);
     });
   }
@@ -429,5 +590,5 @@
     f.src = '/e/' + encodeURIComponent(boot.slug) + '?modifier=' + encodeURIComponent(boot.edit) + '&studio=lire';
     document.body.appendChild(f);
   };
-  S.harvestClassic = harvestClassic; S.harvestAnimated = harvestAnimated;
+  S.harvestClassic = harvestClassic; S.harvestAnimated = harvestAnimated; S.picFrom = picFrom;
 })();
