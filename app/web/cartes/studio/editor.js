@@ -936,6 +936,7 @@
       (th.motif && th.motif.id ? '<label class="ed-field">Intensité<input class="ed-range" type="range" min="4" max="40" data-mo value="' + Math.round((th.motif.opacity != null ? th.motif.opacity : 0.12) * 100) + '"></label><label class="ed-check"><input type="checkbox" data-moall' + (th.motif.all ? ' checked' : '') + '>Sur toute la carte</label>' : '') +
       '<p class="ed-lab">Ouverture</p><label class="ed-check"><input type="checkbox" data-intro' + (th.intro === 'enveloppe' ? ' checked' : '') + '>La carte arrive dans une enveloppe scellée : l’invité la touche pour l’ouvrir (et lancer la musique)</label>' +
       '<p class="ed-lab">Pétales</p><label class="ed-check"><input type="checkbox" data-fall' + (th.fall === 'petales' ? ' checked' : '') + '>Pétales de toutes les couleurs qui tombent sur toute la carte</label>' +
+      '<p class="ed-lab">Mise en page</p><label class="ed-check"><input type="checkbox" data-decor' + (th.decor === 'table' ? ' checked' : '') + '>La carte posée sur sa table : le fond de page autour, sur le téléphone aussi (comme les modèles classiques)</label>' +
       '<p class="ed-lab">Mouvement</p>' + chips('motion', [['aucune', 'Aucun'], ['douce', 'Doux'], ['vivante', 'Vivant']], th.motion || 'douce') +
       '<p class="ed-lab">Coins</p>' + chips('corners', [['droit', 'Droits'], ['doux', 'Doux'], ['rond', 'Ronds']], th.corners || 'doux') +
       // the designs (173): the classic ones, the animated ones, the Premium ones (locked off Pro)
@@ -979,6 +980,7 @@
         if (t.hasAttribute('data-mo')) { commit(function () { th.motif.opacity = (+t.value) / 100; }); return; }
         if (t.hasAttribute('data-fall')) { commit(function () { if (t.checked) th.fall = 'petales'; else delete th.fall; }); return; }
         if (t.hasAttribute('data-intro')) { commit(function () { if (t.checked) th.intro = 'enveloppe'; else delete th.intro; }); return; }
+        if (t.hasAttribute('data-decor')) { commit(function () { if (t.checked) th.decor = 'table'; else delete th.decor; }); return; }
         if (t.hasAttribute('data-moall')) { commit(function () { th.motif.all = t.checked; }); }
       });
     }, null, true);

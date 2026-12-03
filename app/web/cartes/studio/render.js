@@ -833,10 +833,13 @@
     st.setProperty('--st-motif', m ? motifCss(m.id, c.accent) : 'none');
     st.setProperty('--st-motif-size', m ? (MOTIFS[m.id].tile * (m.scale ? Math.max(0.5, Math.min(2.5, +m.scale)) : 1)) + 'px' : '0px');
     st.setProperty('--st-motif-o', m ? String(m.opacity != null ? Math.max(0.03, Math.min(0.6, +m.opacity)) : 0.12) : '0');
-    root.classList.remove('st-r-droit', 'st-r-doux', 'st-r-rond', 'st-m-aucune', 'st-m-douce', 'st-m-vivante', 'st-motif-all');
+    root.classList.remove('st-r-droit', 'st-r-doux', 'st-r-rond', 'st-m-aucune', 'st-m-douce', 'st-m-vivante', 'st-motif-all', 'st-decor-table');
     root.classList.add('st-r-' + ({ droit: 'droit', doux: 'doux', rond: 'rond' }[theme.corners] || 'doux'));
     root.classList.add('st-m-' + ({ aucune: 'aucune', douce: 'douce', vivante: 'vivante' }[theme.motion] || 'douce'));
     if (m && m.all) root.classList.add('st-motif-all');
+    // the card laid on its table, on a phone too (a classic card's look, kept
+    // when Studio reads it): only a card whose theme says so — none before
+    if (theme.decor === 'table') root.classList.add('st-decor-table');
   };
 
   // ------------------------------------------------------------- behaviour

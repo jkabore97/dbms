@@ -11,6 +11,11 @@ html{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-
 .st-root *,.st-root *::before,.st-root *::after{box-sizing:border-box}
 .st-r-droit{--st-rad:0px}.st-r-doux{--st-rad:16px}.st-r-rond{--st-rad:30px}
 .st-card{max-width:720px;margin:0 auto;background:var(--st-paper);min-height:100vh;position:relative;overflow:hidden;box-shadow:0 0 80px rgba(0,0,0,.25)}
+/* the card laid on its table (theme decor « table »): the table's colour
+   around it on a phone too, as on the classic cards (shared.css) — never on
+   a shared link's picture, drawn at 1200 × 630 from the corner */
+.st-decor-table:not(.st-lk-root){padding:calc(env(safe-area-inset-top,0px) + 18px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(16px,env(safe-area-inset-left,0px))}
+.st-decor-table .st-card{max-width:640px;min-height:0;box-shadow:0 30px 80px rgba(0,0,0,.3)}
 .st-motif-all .st-card::before{content:"";position:absolute;inset:0;background-image:var(--st-motif);background-size:var(--st-motif-size);opacity:var(--st-motif-o);pointer-events:none;z-index:0}
 
 /* a block */
