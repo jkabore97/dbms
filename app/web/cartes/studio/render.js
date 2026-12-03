@@ -452,19 +452,31 @@
   };
   B.programme = {
     name: 'Programme', icon: 'clock', group: 'Essentiels', desc: 'Les étapes de la journée, avec ou sans horaires.',
-    variants: [['timeline', 'Frise'], ['cartes', 'Cartes'], ['liste', 'Liste'], ['menu', 'Menu']],
+    // the classic templates' own programmes (3 December): ruled rows (Sahel, Dot…), an icon
+    // grid (Rivage, Côme), numbered columns (Cimbrone, Ravello), hours in pills (Fête),
+    // each step on its photo (Bouquet's « moments »)
+    variants: [['timeline', 'Frise'], ['cartes', 'Cartes'], ['liste', 'Liste'], ['menu', 'Menu'], ['lignes', 'Lignes'], ['icones', 'Icônes'], ['colonnes', 'Colonnes'], ['pastilles', 'Pastilles'], ['photos', 'Photos']],
     make: function () { return { title: 'Le programme', intro: '', showTimes: true, items: [{ time: '15 h', title: 'Cérémonie', detail: 'Sous la tonnelle', icon: 'rings' }, { time: '17 h', title: 'Cocktail', detail: 'Jus frais et bouchées', icon: 'glass' }, { time: '19 h 30', title: 'Dîner', detail: 'Et la première danse', icon: 'food' }] }; },
     draw: function (b, ctx) {
       var p = b.props || {}, l = items(b, 'items'), times = p.showTimes !== false;
-      return F(b, ctx, 'title', 'h2', 'st-h2', 'Titre') + F(b, ctx, 'intro', 'p', 'st-lead', 'Une phrase d\'introduction', true) +
+      // the small line above the title (« Le programme », « Le week-end »): a converted
+      // template's, kept; a programme without one draws as before
+      return (p.kicker != null ? F(b, ctx, 'kicker', 'p', 'st-kicker', 'Petit titre') : '') + F(b, ctx, 'title', 'h2', 'st-h2', 'Titre') + F(b, ctx, 'intro', 'p', 'st-lead', 'Une phrase d\'introduction', true) +
         '<ol class="st-prog' + (times ? '' : ' no-times') + '">' + l.map(function (it, i) {
           // a step with no time among timed ones keeps its column (an
           // empty cell): the words were squeezed into the time's column
           // (the owner's « Accueil » and « La dot », 18 November)
           var t = times ? F(b, ctx, 'items.' + i + '.time', 'span', 'st-prog-t', 'Heure') : '';
+          var dot = '<span class="st-prog-dot">' + icon(it && it.icon || 'star') + '</span>';
+          var n = F(b, ctx, 'items.' + i + '.title', 'b', 'st-prog-n', 'Étape'), d = F(b, ctx, 'items.' + i + '.detail', 'span', 'st-prog-d', 'Détail');
+          // « Photos »: the step on its picture, « 15 h · Cérémonie » on one line
+          if (b.variant === 'photos') {
+            var ph = it && it.photo;
+            return '<li data-i="' + i + '"' + (picSrc(ph, ctx, 1000) ? ' class="has-ph"' : '') + '>' + pic(ph, ctx, 'st-prog-ph', 'items.' + i + '.photo', 1000, 'Une photo pour cette étape') +
+              '<div class="st-prog-in">' + dot + '<p class="st-prog-l">' + t + (t && n ? '<span class="st-prog-sep" aria-hidden="true"> · </span>' : '') + n + '</p>' + d + '</div></li>';
+          }
           if (times && !t) t = '<span class="st-prog-t" aria-hidden="true"></span>';
-          return '<li data-i="' + i + '">' + t + '<span class="st-prog-dot">' + icon(it && it.icon || 'star') + '</span>' +
-            '<div class="st-prog-w">' + F(b, ctx, 'items.' + i + '.title', 'b', 'st-prog-n', 'Étape') + F(b, ctx, 'items.' + i + '.detail', 'span', 'st-prog-d', 'Détail') + '</div></li>';
+          return '<li data-i="' + i + '">' + t + dot + '<div class="st-prog-w">' + n + d + '</div></li>';
         }).join('') + '</ol>' + addBtn(ctx, b, 'items', '+ Une étape');
     }
   };
@@ -474,7 +486,7 @@
     make: function () { return { title: 'Bon à savoir', items: [{ icon: 'dress', title: 'Tenue', text: 'Tenue traditionnelle bienvenue.' }, { icon: 'car', title: 'Parking', text: 'Un parking est prévu à l\'entrée.' }] }; },
     draw: function (b, ctx) {
       var l = items(b, 'items');
-      return F(b, ctx, 'title', 'h2', 'st-h2', 'Titre') + '<ul class="st-infos">' + l.map(function (it, i) {
+      return F(b, ctx, 'title', 'h2', 'st-h2', 'Titre') + '<ul class="st-infos' + (b.variant === 'grille' && l.length === 3 ? ' n3' : '') + '">' + l.map(function (it, i) {
         it = it || {};
         return '<li data-i="' + i + '">' + icon(it.icon || 'info') + '<div>' + F(b, ctx, 'items.' + i + '.title', 'b', 'st-info-t', 'Titre') + F(b, ctx, 'items.' + i + '.text', 'span', 'st-info-x', 'Détail', true) +
           (it.href ? '<a class="st-link" href="' + esc(it.href) + '" target="_blank" rel="noopener">' + esc(it.hrefLabel || 'Ouvrir') + '</a>' : '') + '</div></li>';
@@ -503,9 +515,11 @@
   B.calendar = {
     name: 'Ajouter au calendrier', icon: 'calendar', group: 'Le jour', desc: 'Un bouton pour noter la date dans le téléphone.',
     variants: [['bouton', 'Bouton']],
+    // the date over the button unless switched off (showDate): a classic template's
+    // « Ajouter à l'agenda » sits under its own date (3 December)
     make: function () { return { title: 'Notez la date', label: 'Ajouter à mon calendrier' }; },
     draw: function (b, ctx, f) {
-      return F(b, ctx, 'title', 'p', 'st-kicker', 'Titre') + (f.has ? '<p class="st-h2 st-cal-d">' + esc(f.long) + (f.time ? '\u00a0· ' + esc(f.time) : '') + '</p>' : '') +
+      return F(b, ctx, 'title', 'p', 'st-kicker', 'Titre') + (f.has && (b.props || {}).showDate !== false ? '<p class="st-h2 st-cal-d">' + esc(f.long) + (f.time ? '\u00a0· ' + esc(f.time) : '') + '</p>' : '') +
         '<button type="button" class="st-btn" data-cal>' + icon('calendar') + '<span data-f="label">' + esc((b.props && b.props.label) || 'Ajouter à mon calendrier') + '</span></button>';
     }
   };
@@ -833,10 +847,13 @@
     st.setProperty('--st-motif', m ? motifCss(m.id, c.accent) : 'none');
     st.setProperty('--st-motif-size', m ? (MOTIFS[m.id].tile * (m.scale ? Math.max(0.5, Math.min(2.5, +m.scale)) : 1)) + 'px' : '0px');
     st.setProperty('--st-motif-o', m ? String(m.opacity != null ? Math.max(0.03, Math.min(0.6, +m.opacity)) : 0.12) : '0');
-    root.classList.remove('st-r-droit', 'st-r-doux', 'st-r-rond', 'st-m-aucune', 'st-m-douce', 'st-m-vivante', 'st-motif-all');
+    root.classList.remove('st-r-droit', 'st-r-doux', 'st-r-rond', 'st-m-aucune', 'st-m-douce', 'st-m-vivante', 'st-motif-all', 'st-decor-table');
     root.classList.add('st-r-' + ({ droit: 'droit', doux: 'doux', rond: 'rond' }[theme.corners] || 'doux'));
     root.classList.add('st-m-' + ({ aucune: 'aucune', douce: 'douce', vivante: 'vivante' }[theme.motion] || 'douce'));
     if (m && m.all) root.classList.add('st-motif-all');
+    // the card laid on its table, on a phone too (a classic card's look, kept
+    // when Studio reads it): only a card whose theme says so — none before
+    if (theme.decor === 'table') root.classList.add('st-decor-table');
   };
 
   // ------------------------------------------------------------- behaviour

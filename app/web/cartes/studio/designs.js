@@ -153,27 +153,62 @@
   function sceneStyle(d) { return d && d.scene ? { bg: 'scene', scene: d.scene } : null; }
   S.sceneStyle = sceneStyle;
   function blk(type, variant, props, style) { var b = { id: uid(), type: type, variant: variant, props: props || {} }; if (style) b.style = style; return b; }
+  // The classic cards' own grounds, as Studio reads them on each design's
+  // page (harvestClassic, 3 December): « Repartir du modèle » lays a classic
+  // design's blocks on them, the card on its table, as a converted card —
+  // no band of Studio's. (Fête's dark is its « back » here: Studio's accent
+  // for it is its pink.) The other designs keep Studio's look.
+  var GROUNDS = {
+    rivage: { text: 'accent', rsvp: 'accent' }, cimbrone: { programme: 'accent' }, jardin: { rsvp: '#ffffff' },
+    come: { text: '#43503c', rsvp: '#43503c' }, bouquet: { footer: 'accent' }, ravello: { programme: 'accent' },
+    minuit: { text: '#141d33', rsvp: '#141d33' }, sahel: { text: 'back', programme: '#e9d7b7', rsvp: 'accent', footer: 'back' },
+    anniv: { text: '#ffd166', rsvp: 'back', footer: '#ff6f59' }, bapteme: { text: 'accent', rsvp: '#dfe9f2' },
+    naissance: { text: '#ffe3d3', rsvp: '#a8b8a0' }, diplome: { programme: 'accent' }, gala: { rsvp: 'accent' },
+    hommage: { text: '#eeece6', rsvp: 'accent' }, dot: { text: 'back', rsvp: 'accent', footer: 'back' }
+  };
+  S.GROUNDS = GROUNDS;
+  // Each classic template's programme as drawn, in Studio's looks (3 December):
+  // the converter and « Repartir du modèle » lay it out so.
+  var PROG_LOOK = { rivage: 'icones', come: 'icones', cimbrone: 'colonnes', ravello: 'colonnes', anniv: 'pastilles', naissance: 'cartes', bouquet: 'photos',
+    jardin: 'timeline', minuit: 'timeline', sahel: 'lignes', bapteme: 'lignes', diplome: 'lignes', gala: 'lignes', hommage: 'lignes', dot: 'lignes' };
+  S.PROG_LOOK = PROG_LOOK;
+  // Bouquet's « moments », each on the model's own photo
+  var MOMENTS = ['wed-table', 'garden-2', 'wed-couple-2'];
   S.starter = function (designId, ctx) {
     var d = design(designId) || designFor(ctx.card, ctx.kind), k = kindOf(ctx.kind), title = ctx.title || 'Vos prénoms';
     var two = title.split(/\s*(?:&|\bet\b)\s*/);
+    var g = GROUNDS[d.id], on = function (part, studio) { return g ? (g[part] ? { bg: g[part] } : null) : studio; };
     var blocks = [
       blk('cover', d.cover, { kicker: k.kicker, names: title, sub: '', photo: d.photo ? { stock: d.photo, pos: [50, 40] } : null, showDate: true, showPlace: true }, sceneStyle(d)),
-      blk('text', 'simple', { kicker: '', title: k.word, body: k.body, sign: two.length > 1 ? two.join(' & ') : '' }, { sep: 'fleur' })
+      blk('text', 'simple', { kicker: '', title: k.word, body: k.body, sign: two.length > 1 ? two.join(' & ') : '' }, on('text', { sep: 'fleur' }))
     ];
-    if (k.families) blocks.push(blk('families', 'cote', { title: 'Les familles', left: 'Famille ' + (two[0] || ''), leftNote: '', right: 'Famille ' + (two[1] || ''), rightNote: '', joiner: '&' }, { bg: 'soft' }));
-    blocks.push(blk('programme', 'timeline', { title: k.prog, intro: k.progIntro, showTimes: true, items: JSON.parse(JSON.stringify(k.items)) }));
-    blocks.push(blk('countdown', 'grand', { title: 'Plus que', doneText: 'C’est aujourd’hui !' }, { bg: 'accent' }));
+    if (k.families) blocks.push(blk('families', 'cote', { title: 'Les familles', left: 'Famille ' + (two[0] || ''), leftNote: '', right: 'Famille ' + (two[1] || ''), rightNote: '', joiner: '&' }, on('families', { bg: 'soft' })));
+    var look = PROG_LOOK[d.id] || 'timeline', its = JSON.parse(JSON.stringify(k.items));
+    if (look === 'photos') its.forEach(function (x, i) { x.photo = { stock: MOMENTS[i % MOMENTS.length], pos: [50, 50] }; });
+    blocks.push(blk('programme', look, { title: k.prog, intro: k.progIntro, showTimes: true, items: its }, on('programme', null)));
+    blocks.push(blk('countdown', 'grand', { title: 'Plus que', doneText: 'C’est aujourd’hui !' }, on('countdown', { bg: 'accent' })));
     blocks.push(blk('place', 'simple', { title: 'Le lieu', name: ctx.place || 'Le lieu', address: '', note: '' }));
-    blocks.push(blk('rsvp', 'carte', { title: k.rsvp, lead: k.rsvpLead, yes: 'Je viens', no: 'Je ne peux pas', askPhone: true, pass: false }, sceneStyle(d) || { bg: 'back' }));
-    blocks.push(blk('album', 'grille', { title: k.album, lead: k.albumLead }));
-    blocks.push(blk('footer', 'simple', { text: title }));
-    return { v: 2, theme: JSON.parse(JSON.stringify(d.theme)), blocks: blocks, meta: { from: d.id } };
+    blocks.push(blk('rsvp', 'carte', { title: k.rsvp, lead: k.rsvpLead, yes: 'Je viens', no: 'Je ne peux pas', askPhone: true, pass: false }, on('rsvp', sceneStyle(d) || { bg: 'back' })));
+    blocks.push(blk('album', 'grille', { title: k.album, lead: k.albumLead }, on('album', null)));
+    blocks.push(blk('footer', 'simple', { text: title }, on('footer', null)));
+    var theme = JSON.parse(JSON.stringify(d.theme));
+    if (g) theme.decor = 'table';
+    return { v: 2, theme: theme, blocks: blocks, meta: { from: d.id } };
   };
 
   // ----------------------------------------------------------- the converter
   // A card made before Studio, read as the organiser sees it (the page in a
   // hidden frame), into a document.
-  function t(el) { return el ? el.textContent.replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim() : ''; }
+  // A line break in the card stays a line: Cimbrone's programme writes
+  // « Vendredi 19 sept.<br>19 h<br>Terrasse de la villa », read plainly
+  // « Vendredi 19 sept.19 hTerrasse de la villa ».
+  function t(el) {
+    if (!el) return '';
+    var c = el.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll('br'), function (br) { br.parentNode.replaceChild(br.ownerDocument.createTextNode('\n'), br); });
+    return c.textContent.replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+  }
+  S.textOf = t;
   // the names as they read (173): « Inès<span class="et">et</span>Thomas »
   // draws « et » on a line of its own — read plainly, it was « InèsetThomas »
   // (Côme, Cimbrone, Jardin, Ravello, Rivage, Sahel)
@@ -186,10 +221,27 @@
   S.spacedText = spaced;
   function stockOf(src) { var m = /\/img\/([a-z0-9-]+)\.jpg/.exec(src || ''); return m && S.STOCK.indexOf(m[1]) >= 0 ? m[1] : null; }
   function picFrom(content, key, img) {
-    var c = content && content['p:' + key];
-    if (c && c.key) { var pos = /^(\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%$/.exec(c.pos || ''); return { key: c.key, pos: pos ? [+pos[1], +pos[2]] : [50, 50] }; }
-    var st = stockOf(img && img.getAttribute('src'));
-    return st ? { stock: st, pos: [50, 50] } : null;
+    var c = content && content['p:' + key], m = /^(\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%$/.exec(String((c && c.pos) || '').trim()), pos = m ? [+m[1], +m[2]] : [50, 50];
+    if (c && c.key) return { key: c.key, pos: pos };
+    // the model's own photo, as the page resolves it: the card writes « img/x.jpg »
+    // under <base href="/cartes/">, read as is it never matched « /img/ »
+    // (3 December: every template's photos were lost, its hero replaced) —
+    // where the organiser moved it in its frame too (p:<key> { pos } without a key)
+    var st = stockOf(img && (img.src || img.getAttribute('src')));
+    return st ? { stock: st, pos: pos } : null;
+  }
+  // The date as the server writes it at a card's creation (t:date,
+  // event_date_fr): « Samedi 12 décembre 2026 · 18 h », « … · 18 h 30 ».
+  var DATE_FR = /^(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche) \d{1,2} (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) \d{4} · \d{1,2} h( \d{2})?$/i;
+  function liveDate(s) { return DATE_FR.test(String(s == null ? '' : s).replace(/\s+/g, ' ').trim()); }
+  S.liveDate = liveDate;
+  // An added text's words (170c: the card keeps it as HTML), read in a
+  // document of its own, inert: in an element of the editor's page an
+  // <img onerror> in it ran on the site at the card's first opening in
+  // Studio (3 December).
+  function plainOf(html) {
+    var d = new DOMParser().parseFromString('<body>' + String(html == null ? '' : html), 'text/html');
+    return (d.body.textContent || '').replace(/\s+/g, ' ').trim();
   }
   var FONT_MATCH = [[/cormorant garamond/i, 'cormorant'], [/cormorant/i, 'cormorant'], [/playfair/i, 'playfair'], [/bodoni/i, 'bodoni'], [/cinzel/i, 'cinzel'], [/italiana/i, 'italiana'],
     [/fraunces/i, 'fraunces'], [/yeseva/i, 'yeseva'], [/dm serif/i, 'dm-serif'], [/marcellus/i, 'marcellus'], [/prata/i, 'prata'], [/abril/i, 'abril'], [/gilda/i, 'gilda'],
@@ -214,6 +266,58 @@
     return boot.kind === 'dot' ? has('t:show', 'qr') : true;
   }
   function visible(el) { return el && !el.closest('.is-off, .li-off, [hidden]'); }
+  // A programme whose hours stand in its details (Cimbrone: « Vendredi 19
+  // sept. / 19 h / Terrasse de la villa »): the hour as the step's time.
+  var HOUR = /^(\d{1,2}\s*h(\s*\d{2})?|midi|minuit)$/i;
+  // or before the details, « 15 H · Sous la tonnelle » (a kind's programme on a
+  // template whose steps have no hour of their own: Cimbrone, Ravello)
+  var HOUR_LEAD = /^(\d{1,2}\s*h(?:\s*\d{2})?|midi|minuit)\s+·\s+(\S[\s\S]*)$/i;
+  function hourOut(time, detail) {
+    if (time || !detail) return { time: time, detail: detail };
+    var lines = detail.split('\n');
+    for (var i = 0; i < lines.length; i++) if (HOUR.test(lines[i].trim())) {
+      var h = lines[i].trim(); lines.splice(i, 1);
+      return { time: h, detail: lines.join('\n') };
+    }
+    var lead = HOUR_LEAD.exec(lines[0].trim());
+    if (lead) { lines[0] = lead[2]; return { time: lead[1], detail: lines.join('\n') }; }
+    return { time: time, detail: detail };
+  }
+  S.hourOut = hourOut;
+
+  // Each part of a card on the background the card gives it — not a band
+  // of Studio's (the owner: « the natural flow of the template disappears
+  // to become divided by section »). The colour behind a part, as drawn:
+  // a veil over a photo (Rivage's word, on green) counts as its colour.
+  // A colour as the browser gives it: rgb()/rgba(), or « color(srgb r g b /
+  // a) » from 0 to 1 (a colour-mix: Les Papillons' cards, read as black when
+  // taken for 0–255). Another space (oklch…) is not read.
+  function rgbOf(v) {
+    v = String(v || '');
+    var s = /^color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/.exec(v);
+    if (s) return [s[1] * 255, s[2] * 255, s[3] * 255, s[4] != null ? +s[4] : 1];
+    if (!/^rgba?\(/.test(v)) return null;
+    var m = v.match(/[\d.]+/g); return m && m.length >= 3 ? [+m[0], +m[1], +m[2], m.length > 3 ? +m[3] : 1] : null;
+  }
+  function colourBehind(el, stop) {
+    for (var n = el; n && n.nodeType === 1 && n !== stop; n = n.parentElement) {
+      var c = rgbOf(n.ownerDocument.defaultView.getComputedStyle(n).backgroundColor);
+      if (c && c[3] >= 0.5) return c;
+    }
+    return null;
+  }
+  function hexRgb(h) { var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(h || '')); return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : null; }
+  function nearHex(c, hex) { var h = hexRgb(hex); return !!h && Math.abs(c[0] - h[0]) <= 8 && Math.abs(c[1] - h[1]) <= 8 && Math.abs(c[2] - h[2]) <= 8; }
+  // the style of a block drawn on what is behind [el] in the card: nothing
+  // for the card's own paper, the theme's name for one of its colours, else
+  // the colour itself
+  function groundOf(el, theme, stop) {
+    var c = el && colourBehind(el, stop); if (!c) return null;
+    var roles = ['paper', 'accent', 'back', 'ink', 'soft'], cols = theme.colors || {};
+    for (var i = 0; i < roles.length; i++) if (cols[roles[i]] && nearHex(c, cols[roles[i]])) return roles[i] === 'paper' ? null : { bg: roles[i] };
+    return { bg: '#' + c.slice(0, 3).map(function (x) { return ('0' + Math.round(x).toString(16)).slice(-2); }).join('') };
+  }
+  S.groundOf = groundOf;
   // The organiser's own Google Maps link for « Itinéraire » (t:map), https only.
   function mapOf(content) { var v = String((content && content['t:map']) || '').trim(); return /^https:\/\/[^\s<>"'`]+$/.test(v) && v.length <= 600 ? v : ''; }
 
@@ -225,70 +329,281 @@
     var h1 = doc.querySelector('h1'), body = doc.body;
     var fd = fontId(cs.getPropertyValue('--display')) || fontId(h1 && doc.defaultView.getComputedStyle(h1).fontFamily), fb = fontId(cs.getPropertyValue('--body')) || fontId(doc.defaultView.getComputedStyle(body).fontFamily), fs = fontId(cs.getPropertyValue('--script'));
     if (fd) theme.fonts.display = fd; if (fb) theme.fonts.body = fb; if (fs) theme.fonts.script = fs;
-    var blocks = [], k = kindOf(boot.kind);
-    // the cover
-    var names = spaced(doc.querySelector('[data-edit="names"]')) || boot.title || '';
-    var heroSlot = doc.querySelector('[data-pic="hero"]');
-    blocks.push(blk('cover', base.cover, { kicker: t(doc.querySelector('[data-edit="kicker"]')) || k.kicker, names: names, sub: t(doc.querySelector('[data-edit="sub"]')),
-      photo: picFrom(content, 'hero', heroSlot && heroSlot.querySelector('img')) || (base.photo ? { stock: base.photo, pos: [50, 40] } : null), showDate: true, showPlace: true }));
-    // the word (or the welcome)
-    var wt = doc.querySelector('[data-role="word-title"]'), ws = (wt && wt.closest('section')) || doc.querySelector('section.word, section.welcome');
-    if (ws && visible(ws)) {
-      var paras = Array.prototype.filter.call(ws.querySelectorAll('p, blockquote'), function (p) { return !p.closest('.slot') && p !== wt && !p.classList.contains('eyebrow') && !p.classList.contains('plus') && t(p); });
-      var sign = ws.querySelector('.sign, cite');
-      blocks.push(blk('text', 'simple', { kicker: t(ws.querySelector('.eyebrow')), title: t(wt) || t(ws.querySelector('h2')), body: paras.map(t).join('\n\n'), sign: t(sign) }, { sep: 'fleur' }));
+    // the card laid on its table, as every classic card is (shared.css: the
+    // page around the card in the table's colour): kept (decor « table »)
+    var card = doc.querySelector('.card');
+    if (card) {
+      var under = rgbOf(doc.defaultView.getComputedStyle(body).backgroundColor), top = rgbOf(doc.defaultView.getComputedStyle(card).backgroundColor);
+      if (under && top && Math.abs(under[0] - top[0]) + Math.abs(under[1] - top[1]) + Math.abs(under[2] - top[2]) > 24) theme.decor = 'table';
     }
-    // the photos of the model, then the organiser's gallery
-    var photos = [];
-    Array.prototype.forEach.call(doc.querySelectorAll('.pics .slot[data-pic], .xpics .slot[data-pic]'), function (s) {
-      if (!visible(s)) return; var p = picFrom(content, s.getAttribute('data-pic'), s.querySelector('img')); if (p) photos.push(p);
+    var ground = function (el) { return groundOf(el, theme, card); };
+    var blocks = [], k = kindOf(boot.kind), host = card || doc.body;
+    // the part of the card [el] stands in (one of the card's children)
+    var partOf = function (el) { while (el && el.parentElement && el.parentElement !== host) el = el.parentElement; return el && el.parentElement === host ? el : null; };
+    var namesEl = doc.querySelector('[data-edit="names"]'), coverEl = namesEl ? partOf(namesEl) : null;
+    var names = spaced(namesEl) || boot.title || '';
+    var inCover = function (sel) { var e = coverEl && coverEl.querySelector(sel); return e && visible(e) ? e : null; };
+    // The date and the place the card writes under its cover (its strip). The
+    // words the server wrote at the card's creation (t:date in its wording,
+    // t:place the event's place) are the event's own: Studio's cover draws
+    // them live, and the strip leaves them out — kept there, they never
+    // followed the event when it moved (3 December). The organiser's own words
+    // stay in the strip, and the cover leaves its date (or place) out: not twice.
+    var under = function (sel) { return Array.prototype.filter.call(doc.querySelectorAll(sel), function (e) { return visible(e) && !(coverEl && coverEl.contains(e)) && !!t(e); }); };
+    var here = String(boot.place || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    var dates = under('[data-edit="date"]'), places = under('[data-edit="place"]'), outs = [];
+    var liveD = function (e) { return liveDate(t(e)); }, liveP = function (e) { return !!here && t(e).replace(/\s+/g, ' ').trim().toLowerCase() === here; };
+    // left out with what goes with them: a date's second line (« 2027 · 15 h »), a place's, Côme's « à la »
+    var leave = function (sel) { return function (e) { var p = partOf(e); outs.push(e); if (p) Array.prototype.push.apply(outs, Array.prototype.slice.call(p.querySelectorAll(sel))); }; };
+    dates.filter(liveD).forEach(leave('[data-edit="date2"]'));
+    places.filter(liveP).forEach(leave('[data-edit="place2"], [data-edit="at"]'));
+    // the cover: its own words only — a kicker the card puts further down (Bouquet's) is read there
+    var heroSlot = doc.querySelector('[data-pic="hero"]'), kick = inCover('[data-edit="kicker"]'), placeIn = inCover('[data-edit="place"]'), ann = inCover('[data-edit="ann"]');
+    // a template without a photo on its cover (Minuit: its first photo stands just
+    // below, it came twice): none on Studio's either, unless the organiser put one there
+    var bare = !heroSlot && !(content['p:hero'] && content['p:hero'].key);
+    var cover = blk('cover', bare ? 'typo' : base.cover, { kicker: kick ? t(kick) : '', names: names, sub: t(inCover('[data-edit="sub"]')) || t(inCover('[data-edit="years"]')),
+      photo: bare ? null : picFrom(content, 'hero', heroSlot && heroSlot.querySelector('img')) || (base.photo ? { stock: base.photo, pos: [50, 40] } : null),
+      showDate: dates.every(liveD), showPlace: places.every(liveP) });
+    if (placeIn && t(placeIn) && t(placeIn) !== String(boot.place || '').trim()) cover.props.placeText = t(placeIn);
+    var wtEl = doc.querySelector('[data-role="word-title"]'), wordEl = partOf(wtEl) || partOf(doc.querySelector('section.word, section.welcome'));
+    var wordBlk = null, look = PROG_LOOK[base.id] || 'timeline', placeBlk = blk('place', 'simple', { title: 'Le lieu', name: boot.place || '', address: '', note: '', href: mapOf(content) }), placed = false;
+
+    // A part's words, each element once, in order (its line breaks kept); the
+    // photos, links, buttons and words read elsewhere (the answer's, the
+    // album's, the programme's titles) left out.
+    var SKIP = '.slot, [data-pic], a, button, svg, canvas, script, style, form, .tag, .and, .logo, .plus, .xmove, [data-edit^="plus-"], ' +
+      '[data-role="rsvp-title"], [data-role="rsvp-lead"], [data-role="album-title"], [data-role="album-lead"], [data-role="prog-title"], [data-role="prog-intro"]';
+    function own(el) { return Array.prototype.some.call(el.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); }); }
+    // the event's own date and place left out (outs): in one, or holding one
+    function isOut(el) { return outs.some(function (o) { return o.contains(el); }); }
+    function holdsOut(el) { return outs.some(function (o) { return el.contains(o); }); }
+    // an element's words without them (Naissance writes its place in its date's line)
+    function tLeft(el) {
+      if (!holdsOut(el)) return t(el);
+      var c = el.cloneNode(true);
+      (function cut(a, b) { for (var i = a.children.length - 1; i >= 0; i--) { if (isOut(a.children[i])) b.removeChild(b.children[i]); else cut(a.children[i], b.children[i]); } })(el, c);
+      return t(c);
+    }
+    function linesIn(el) {
+      var out = [];
+      (function walk(e) {
+        Array.prototype.forEach.call(e.children, function (c) {
+          if (!visible(c) || c.matches(SKIP) || isOut(c)) return;
+          if (own(c) || !c.children.length || c.matches('br, sup, sub, em, i, span:not([class])') ) { var s = tLeft(c); if (s) out.push({ el: c, text: s }); } else walk(c);
+        });
+      })(el);
+      return out;
+    }
+    // a strip of labelled parts (« Le jour » › « Samedi 24 avril, 15 h »): each part's label and words
+    // (a part holding the event's date or place counts: the strip is read as drawn)
+    function unitsOf(sec) {
+      var parts = Array.prototype.filter.call(sec.children, function (c) { return visible(c) && !c.matches(SKIP) && (linesIn(c).length || holdsOut(c)); });
+      if (parts.length < 2) return null;
+      var units = parts.map(function (c) {
+        var lab = Array.prototype.filter.call(c.children, function (x) { return x.matches('.k, .mono, small, b'); })[0];
+        return lab ? { el: c, label: t(lab), text: linesIn(c).filter(function (l) { return l.el !== lab && !lab.contains(l.el); }).map(function (l) { return l.text; }).join('\n') } : null;
+      });
+      return units.every(Boolean) ? units : null;
+    }
+    function labelIcon(s) {
+      s = String(s || '').toLowerCase();
+      return /lieu|^où|adresse|église|salle/.test(s) ? 'pin' : /heure|horaire/.test(s) ? 'clock' : /parrain|marraine|famille|témoin/.test(s) ? 'heart' :
+        /poids|taille/.test(s) ? 'child' : /jour|date|quand|née?\b|cérémonie|dénomination/.test(s) ? 'calendar' : 'star';
+    }
+    // a few lines as a text block: a small label first (kicker), a title (its heading, else its first line), the rest
+    var LABEL = '.eyebrow, .k, .mono, small, .kicker';
+    function textBlock(lines) {
+      var l = lines.slice(), kicker = '', sign = '';
+      if (l.length > 1 && l[0].el.matches(LABEL)) kicker = l.shift().text;
+      var h = l.filter(function (x) { return /^H[1-6]$/.test(x.el.tagName); })[0] || l[0];
+      if (h) l.splice(l.indexOf(h), 1);
+      if (l.length && l[l.length - 1].el.matches('.sign, cite')) sign = l.pop().text;
+      return { kicker: kicker, title: h ? h.text : '', body: l.map(function (x) { return x.text; }).join('\n'), sign: sign };
+    }
+    // a part's photos (not the cover's, not the programme's moments): one alone, or a few side by side
+    function photosOf(sec) {
+      var slots = Array.prototype.filter.call(sec.querySelectorAll('[data-pic]'), function (s) { return s.getAttribute('data-pic') !== 'hero' && visible(s) && !s.closest('.moments'); });
+      var groups = [];
+      slots.forEach(function (s) { var g = groups.filter(function (x) { return x.parent === s.parentElement; })[0]; if (g) g.slots.push(s); else groups.push({ parent: s.parentElement, slots: [s] }); });
+      return groups.map(function (g) {
+        var pics = g.slots.map(function (s) { return picFrom(content, s.getAttribute('data-pic'), s.querySelector('img')); }).filter(Boolean), first = g.slots[0];
+        if (!pics.length) return null;
+        if (pics.length > 1) return { el: first, block: blk('gallery', pics.length >= 3 ? 'mosaique' : 'grille', { title: '', photos: pics }, ground(sec)) };
+        // across the card: full width; in a frame (Rivage, Côme) or smaller: framed
+        var wide = g.slots.length === 1 && !first.closest('.frame') && first.getBoundingClientRect().width >= 0.85 * host.getBoundingClientRect().width;
+        return { el: first, block: blk('photo', wide ? 'plein' : 'cadre', { photo: pics[0], caption: '' }, ground(sec)) };
+      }).filter(Boolean);
+    }
+    // where a part's words start: its photos before go before its blocks, the others after
+    function wordsStart(sec) {
+      var all = sec.querySelectorAll('[data-edit], h1, h2, h3, p, b, blockquote, li, form, .album-box, [data-prog], [data-count], .moments');
+      for (var i = 0; i < all.length; i++) {
+        var e = all[i];
+        if (e.closest('.slot, [data-pic]') || !(e.matches('form') || visible(e))) continue;
+        if (e.matches('form, .album-box, [data-prog], [data-count], .moments') || t(e)) return e;
+      }
+      return null;
+    }
+    function steps(pl) {
+      return Array.prototype.filter.call(pl.querySelectorAll('li'), visible).map(function (li) {
+        // details the card does not draw (Rivage's icons hide them) are not its words
+        var s = li.querySelector('[data-s]'), sShown = s && doc.defaultView.getComputedStyle(s).display !== 'none';
+        var at = hourOut(t(li.querySelector('[data-t]')), sShown ? t(s) : '');
+        return { time: at.time, title: t(li.querySelector('[data-b]')), detail: at.detail, icon: ICON_OF(li.querySelector('use')) };
+      });
+    }
+    // the small line over a programme (« Le programme », « Le week-end »)
+    function progKicker(sec, pl) { var e = sec.querySelector('[data-edit="prog-k"], .eyebrow'); return e && visible(e) && !(pl && pl.contains(e)) ? e : null; }
+
+    // One part of the card, in its place: its photos, its blocks, its « Ajouter à l'agenda ».
+    function readPart(sec) {
+      var main = [], before = [], after = [], start = wordsStart(sec), last = blocks[blocks.length - 1];
+      photosOf(sec).forEach(function (p) { (!start || (p.el.compareDocumentPosition(start) & 4) ? before : after).push(p.block); });
+      var q = function (sel) { var e = sec.matches(sel) ? sec : sec.querySelector(sel); return e && visible(e) ? e : null; };
+      // Since 183 the form stays in the page, hidden, behind « Confirmer ma
+      // présence »: its part says whether the answer is shown.
+      // the album's part too: a closed album hides its box (and says so) — no block, as before
+      var form = sec.querySelector('form.rsvp'), pl = q('[data-prog]'), moments = q('.moments'), inf = q('ul.infos'), al = sec.querySelector('.album-box'), cd = q('[data-count]');
+      if (form) {
+        if (!placed) { main.push(placeBlk); placed = true; }
+        main.push(blk('rsvp', 'carte', { title: t(doc.querySelector('[data-role="rsvp-title"]')) || k.rsvp, lead: t(doc.querySelector('[data-role="rsvp-lead"]')) || k.rsvpLead, yes: 'Je viens', no: 'Je ne peux pas', askPhone: true, pass: passOn(content, boot) }, ground(sec.querySelector('.presence') || sec)));
+      } else if (pl) {
+        var noTimes = !!pl.querySelector('[data-t].is-off, [data-t].is-blank'), pt = sec.querySelector('[data-role="prog-title"]'), pk = progKicker(sec, pl);
+        var pp = { title: pt ? t(pt) : '', intro: t(sec.querySelector('[data-role="prog-intro"]')), showTimes: !noTimes, items: steps(pl) };
+        if (pk) pp.kicker = t(pk);
+        main.push(blk('programme', look, pp, ground(pl)));
+      } else if (moments) {
+        // Bouquet's « moments »: each step on its photo, « 15 h · Cérémonie »
+        var mk = progKicker(sec, null);
+        main.push(blk('programme', 'photos', { kicker: t(mk), title: '', intro: '', showTimes: true, items: Array.prototype.filter.call(moments.querySelectorAll('.moment'), visible).map(function (m) {
+          var s = m.querySelector('[data-pic]'), w = t(m.querySelector('b')), cut = /^(.+?)\s+·\s+(.+)$/.exec(w);
+          var it = { time: cut ? cut[1] : '', title: cut ? cut[2] : w, detail: t(m.querySelector('p')), icon: ICON_OF(m.querySelector('use')) }, ph = s && picFrom(content, s.getAttribute('data-pic'), s.querySelector('img'));
+          if (ph) it.photo = ph;
+          return it;
+        }) }, ground(moments)));
+      } else if (inf) {
+        main.push(blk('infos', 'liste', { title: t(sec.querySelector('.eyebrow, h2')) || 'Bon à savoir',
+          items: Array.prototype.filter.call(inf.querySelectorAll('li'), visible).map(function (li) {
+            var a = li.querySelector('a[href^="https://"]');
+            return { icon: ICON_OF(li.querySelector('use')), title: t(li.querySelector('b')), text: t(li.querySelector('p')), href: a ? a.getAttribute('href') : '', hrefLabel: a ? t(a) : '' };
+          }) }, ground(inf)));
+        if (!placed) { main.push(placeBlk); placed = true; }
+      } else if (al) {
+        if (visible(al) && boot.album_on !== false) main.push(blk('album', 'grille', { title: t(doc.querySelector('[data-role="album-title"]')) || k.album, lead: t(doc.querySelector('[data-role="album-lead"]')) || k.albumLead }, ground(sec)));
+      } else if (sec.matches('.foot')) {
+        main.push(blk('footer', 'simple', { text: names }, ground(sec)));
+      } else if (cd) {
+        main.push(blk('countdown', 'grand', { title: 'Plus que', doneText: 'C’est aujourd’hui !' }, ground(cd.parentElement)));
+      } else if (sec === wordEl) {
+        // the word (or the welcome)
+        // its small label (« Bienvenue », Gala's « Le mot ») as the kicker, not its first paragraph
+        var wt = wtEl && sec.contains(wtEl) ? wtEl : null, wk = sec.querySelector('.eyebrow, [data-edit="word-k"]');
+        var paras = Array.prototype.filter.call(sec.querySelectorAll('p, blockquote'), function (p) { return !p.closest('.slot') && p !== wt && p !== wk && !p.classList.contains('eyebrow') && !p.classList.contains('plus') && visible(p) && t(p); });
+        wordBlk = blk('text', 'simple', { kicker: t(wk), title: t(wt) || t(sec.querySelector('h2')), body: paras.map(t).join('\n\n'), sign: t(sec.querySelector('.sign, cite')) }, ground(wt || sec));
+        main.push(wordBlk);
+      } else if (sec.tagName === 'HR') {
+        main.push(blk('divider', 'ligne', {}));
+      } else if (sec.matches('[data-edit="count-l"]') && last && last.type === 'countdown') {
+        last.props.title = t(sec);   // Minuit's « avant la première danse », over its numbers
+      } else if (sec.querySelector('.and')) {
+        // the two families (Dot): « La famille de » › the names, « & »
+        var fam = Array.prototype.filter.call(sec.children, function (c) { return visible(c) && !c.matches('.and') && linesIn(c).length; }).map(function (c) {
+          var lab = c.querySelector('.k'); return { label: t(lab), name: linesIn(c).filter(function (l) { return l.el !== lab; }).map(function (l) { return l.text; }).join('\n') };
+        });
+        if (fam.length === 2) {
+          var same = fam[0].label === fam[1].label;
+          main.push(blk('families', 'cote', { title: same ? fam[0].label : '', left: fam[0].name, leftNote: same ? '' : fam[0].label, right: fam[1].name, rightNote: same ? '' : fam[1].label, joiner: t(sec.querySelector('.and')) || '&' }, ground(sec)));
+        } else {
+          // one family emptied: the other as a text (it was lost with « & », 3 December)
+          var fl = linesIn(sec);
+          if (fl.length) main.push(blk('text', 'simple', textBlock(fl), ground(sec)));
+        }
+      } else {
+        // a strip: labelled parts side by side (« Le jour », « Le lieu »; Parrain, Marraine;
+        // the baby's first numbers) as a grid; else its lines as a text (its date and place
+        // as the organiser wrote them, Sahel's « Réservez la date »); Bouquet's promises as a grid under it
+        var promises = q('ul.promises'), units = promises ? null : unitsOf(sec);
+        if (units) {
+          // a part holding the event's own date or place goes whole; one left (Gala's
+          // « Heure ») is a text: a box alone stood on one side of its grid
+          units = units.filter(function (u) { return !holdsOut(u.el); });
+          var one = units.length === 1 && units[0].text.split('\n');
+          if (one) { if (one[0]) main.push(blk('text', 'simple', { kicker: units[0].label, title: one.shift(), body: one.join('\n'), sign: '' }, ground(sec))); }
+          else if (units.length) main.push(blk('infos', 'grille', { title: '', items: units.map(function (u) { return { icon: labelIcon(u.label), title: u.label, text: u.text }; }) }, ground(sec)));
+        } else {
+          var lines = linesIn(sec).filter(function (l) { return !(promises && promises.contains(l.el)); });
+          // Côme's « à la » with nothing before it (its date the event's, left out) joins nothing
+          if (lines.length && lines[0].el.matches('[data-edit="at"]')) lines.shift();
+          // what is left once the event's date and place are out: its labels alone (Naissance's
+          // « Dénomination ») or nothing makes no block
+          var labels = holdsOut(sec) && lines.every(function (l) { return l.el.matches(LABEL); });
+          if (lines.length && !labels) main.push(blk('text', 'simple', textBlock(lines), ground(sec)));
+          if (promises) main.push(blk('infos', 'grille', { title: '', items: Array.prototype.filter.call(promises.querySelectorAll('li'), visible).map(function (li) {
+            return { icon: ICON_OF(li.querySelector('use')), title: t(li.querySelector('b')), text: t(li.querySelector('p')) };
+          }) }, ground(sec)));
+        }
+      }
+      // « Ajouter à l'agenda » (the button, under the card's own date)
+      var cal = !form && sec.querySelector('a[href*="calendar.google.com"]');
+      if (cal && visible(cal)) main.push(blk('calendar', 'bouton', { title: '', label: t(cal) || 'Ajouter à l’agenda', showDate: false }));
+      blocks.push.apply(blocks, before.concat(main, after));
+    }
+
+    var kids = Array.prototype.filter.call(host.children, function (n) { return visible(n) && !n.matches('script, style, template, link'); });
+    var seen = !coverEl;
+    if (seen) blocks.push(cover);
+    kids.forEach(function (sec) {
+      // before the cover: its bars and bands (a logo, « Répondre »)
+      if (!seen) {
+        if (sec !== coverEl) return;
+        seen = true; blocks.push(cover);
+        // Hommage's announcement, under the names
+        if (ann && t(ann)) blocks.push(blk('text', 'simple', { kicker: '', title: '', body: t(ann), sign: '' }, ground(ann)));
+        return;
+      }
+      readPart(sec);
     });
-    // the programme
-    var pl = doc.querySelector('[data-prog]');
-    if (pl && visible(pl)) {
-      var noTimes = !!(doc.querySelector('[data-prog] [data-t].is-off, [data-prog] [data-t].is-blank'));
-      blocks.push(blk('programme', 'timeline', { title: t(doc.querySelector('[data-role="prog-title"]')) || k.prog, intro: t(doc.querySelector('[data-role="prog-intro"]')), showTimes: !noTimes,
-        items: Array.prototype.filter.call(pl.querySelectorAll('li'), visible).map(function (li) {
-          return { time: t(li.querySelector('[data-t]')), title: t(li.querySelector('[data-b]')), detail: t(li.querySelector('[data-s]')), icon: ICON_OF(li.querySelector('use')) };
-        }) }));
+    // the place (« Itinéraire ») where the card has no « Bon à savoir »: before the answer
+    if (!placed) {
+      var at = -1;
+      blocks.forEach(function (b, i) { if (at < 0 && (b.type === 'rsvp' || b.type === 'album' || b.type === 'footer')) at = i; });
+      blocks.splice(at < 0 ? blocks.length : at, 0, placeBlk);
     }
-    if (photos.length) blocks.push(blk('gallery', photos.length >= 3 ? 'mosaique' : 'grille', { title: '', photos: photos }));
-    var cd = doc.querySelector('[data-count]');
-    if (cd && visible(cd)) blocks.push(blk('countdown', 'grand', { title: 'Plus que', doneText: 'C’est aujourd’hui !' }, { bg: 'accent' }));
-    // Bon à savoir
-    var inf = doc.querySelector('ul.infos');
-    if (inf && visible(inf)) {
-      blocks.push(blk('infos', 'liste', { title: t(inf.closest('section') && inf.closest('section').querySelector('.eyebrow, h2')) || 'Bon à savoir',
-        items: Array.prototype.filter.call(inf.querySelectorAll('li'), visible).map(function (li) {
-          var a = li.querySelector('a[href^="https://"]');
-          return { icon: ICON_OF(li.querySelector('use')), title: t(li.querySelector('b')), text: t(li.querySelector('p')), href: a ? a.getAttribute('href') : '', hrefLabel: a ? t(a) : '' };
-        }) }, { bg: 'soft' }));
-    }
-    blocks.push(blk('place', 'simple', { title: 'Le lieu', name: boot.place || '', address: '', note: '', href: mapOf(content) }));
-    // the answer, the album, the footer
-    var form = doc.querySelector('form.rsvp');
-    if (form && visible(form)) blocks.push(blk('rsvp', 'carte', { title: t(doc.querySelector('[data-role="rsvp-title"]')) || k.rsvp, lead: t(doc.querySelector('[data-role="rsvp-lead"]')) || k.rsvpLead, yes: 'Je viens', no: 'Je ne peux pas', askPhone: true, pass: passOn(content, boot) }, { bg: 'back' }));
-    var al = doc.querySelector('.album-box');
-    if (al && visible(al) && boot.album_on !== false) blocks.push(blk('album', 'grille', { title: t(doc.querySelector('[data-role="album-title"]')) || k.album, lead: t(doc.querySelector('[data-role="album-lead"]')) || k.albumLead }));
-    var foot = doc.querySelector('.foot');
-    if (!foot || visible(foot)) blocks.push(blk('footer', 'simple', { text: names }));
-    // the organiser's own texts, in their places
-    addPlus(blocks, content, 't:');
+    if (!doc.querySelector('.foot')) blocks.push(blk('footer', 'simple', { text: names }));
+    // the organiser's own texts, in their places: its word (its strips are text blocks too), its programme, its answer
+    var firstOf = function (type) { return blocks.filter(function (b) { return b.type === type; })[0] || null; };
+    addPlus(blocks, content, 't:', { intro: wordBlk, prog: firstOf('programme'), rsvp: firstOf('rsvp') });
     return { v: 2, theme: theme, blocks: blocks, meta: { from: boot.card || base.id, converted: true } };
   }
-  // The organiser's added texts (170c), into text blocks at their places.
-  function addPlus(blocks, content, pre) {
-    var at = String(content[pre + 'plus-at'] || '').split(',').map(function (s) { var m = /^(\d+)@(intro|prog|rsvp)$/.exec(s.trim()); return m ? { n: +m[1], at: m[2] } : null; }).filter(Boolean);
-    Object.keys(content).forEach(function (k) { var m = new RegExp('^' + pre.replace(':', '\\:') + 'plus-(\\d+)$').exec(k); if (m && !at.some(function (x) { return x.n === +m[1]; })) at.push({ n: +m[1], at: 'intro' }); });
-    at.forEach(function (x) {
-      var html = content[pre + 'plus-' + x.n]; if (!html) return;
-      var d = document.createElement('div'); d.innerHTML = String(html); var text = d.textContent.replace(/\s+/g, ' ').trim(); if (!text) return;
-      var b = blk('text', 'simple', { kicker: '', title: '', body: text, sign: '' });
-      var anchorType = { intro: 'text', prog: 'programme', rsvp: 'rsvp' }[x.at], i = -1;
-      blocks.forEach(function (bb, j) { if (bb.type === anchorType && i < 0) i = j; });
-      if (x.at === 'rsvp') blocks.splice(i < 0 ? blocks.length : i, 0, b); else blocks.splice(i < 0 ? 1 : i + 1, 0, b);
+  // The organiser's added texts (170c), into text blocks at their places, in
+  // their order (each one came right after its place, the last first: 3
+  // December): under the word (intro), under the programme (prog), before the
+  // answer (rsvp). spots, on a classic card: the blocks those places are, a
+  // place the card has not handing its texts on as the card does (shared.js:
+  // to the word, the programme, the answer, else before the footer). On an
+  // animated card: the first block of the place's type, as before.
+  var FALL = { intro: ['intro', 'prog', 'rsvp'], prog: ['prog', 'intro', 'rsvp'], rsvp: ['rsvp', 'prog', 'intro'] };
+  function addPlus(blocks, content, pre, spots) {
+    // as the card lists them (shared.js's plusList): t:plus-at, then a text written before the list, under the word
+    var seen = {}, list = [];
+    String(content[pre + 'plus-at'] || '').split(',').forEach(function (s) { var m = /^(\d{1,3})@(intro|prog|rsvp)$/.exec(s.trim()); if (m && !seen[+m[1]]) { seen[+m[1]] = 1; list.push({ n: +m[1], at: m[2] }); } });
+    Object.keys(content).map(function (k) { var m = new RegExp('^' + pre.replace(':', '\\:') + 'plus-(\\d+)$').exec(k); return m ? +m[1] : 0; }).filter(Boolean).sort(function (a, b) { return a - b; })
+      .forEach(function (n) { if (!seen[n]) { seen[n] = 1; list.push({ n: n, at: 'intro' }); } });
+    var last = {};   // the text last put in each place: the next one follows it
+    list.forEach(function (x) {
+      var text = plainOf(content[pre + 'plus-' + x.n]); if (!text) return;
+      var b = blk('text', 'simple', { kicker: '', title: '', body: text, sign: '' }), g = x.at, anchor, i;
+      if (spots) { g = FALL[x.at].filter(function (a) { return spots[a]; })[0] || 'end'; anchor = spots[g]; }
+      else { var type = { intro: 'text', prog: 'programme', rsvp: 'rsvp' }[g]; anchor = blocks.filter(function (bb) { return bb.type === type; })[0]; }
+      if (g === 'end') anchor = blocks.filter(function (bb) { return bb.type === 'footer'; })[0];
+      // before the answer (or the footer): after the ones put there before
+      if (g === 'rsvp' || g === 'end') i = anchor ? blocks.indexOf(anchor) : blocks.length;
+      else i = last[g] ? blocks.indexOf(last[g]) + 1 : anchor ? blocks.indexOf(anchor) + 1 : 1;
+      blocks.splice(i, 0, b); last[g] = b;
     });
   }
+  S.addPlus = addPlus;
   // An animated card (/evenements/), its DOM as drawn for the organiser ([data-t] words).
   function harvestAnimated(doc, boot) {
     var root = doc.documentElement, cs = doc.defaultView.getComputedStyle(root), content = boot.content || {};
@@ -301,8 +616,10 @@
     var p1 = content['p:p1'] && content['p:p1'].key ? picFrom(content, 'p1') : (base.photo ? { stock: base.photo, pos: [50, 40] } : null);
     // its living picture kept (173): behind the cover and the answer, as on its page
     blocks.push(blk('cover', base.animated && p1 && p1.key ? 'cadre' : base.cover, { kicker: w('eye') || k.kicker, names: names, sub: '', photo: p1, showDate: true, showPlace: true }, sceneStyle(base)));
+    // each part on what is behind it on the page (no band of Studio's)
+    var site = doc.getElementById('site'), ground = function (el) { return el ? groundOf(el, theme, site) : null; };
     var intro = w('intro');
-    if (intro) blocks.push(blk('text', 'simple', { kicker: '', title: '', body: intro, sign: '' }, { sep: 'fleur' }));
+    if (intro) blocks.push(blk('text', 'simple', { kicker: '', title: '', body: intro, sign: '' }, ground(doc.querySelector('[data-t="intro"]'))));
     var items = [];
     for (var i = 0; i < 8; i++) {
       var n = w('prog-' + i + '-1'); if (!doc.querySelector('[data-t="prog-' + i + '-1"]')) break;
@@ -311,7 +628,8 @@
     if (items.length) blocks.push(blk('programme', 'timeline', { title: k.prog, intro: '', showTimes: !/(^|,)times(,|$)/.test(content['t:hide'] || ''), items: items }));
     var gal = Object.keys(content).filter(function (x) { return /^p:g\d+$/.test(x) && content[x] && content[x].key; }).map(function (x) { return picFrom(content, x.slice(2)); }).filter(Boolean);
     if (gal.length) blocks.push(blk('gallery', 'grille', { title: '', photos: gal }));
-    if (!/(^|,)cd(,|$)/.test(content['t:hide'] || '')) blocks.push(blk('countdown', 'grand', { title: 'Plus que', doneText: 'C’est aujourd’hui !' }, { bg: 'accent' }));
+    var cdEl = doc.querySelector('[data-cd]');
+    if (!/(^|,)cd(,|$)/.test(content['t:hide'] || '')) blocks.push(blk('countdown', 'grand', { title: 'Plus que', doneText: 'C’est aujourd’hui !' }, ground(cdEl && cdEl.parentElement)));
     if (!/(^|,)place(,|$)/.test(content['t:hide'] || '')) blocks.push(blk('place', 'simple', { title: 'Le lieu', name: w('place') || boot.place || '', address: '', note: '', href: mapOf(content) }));
     if (!/(^|,)rsvp(,|$)/.test(content['t:hide'] || '')) blocks.push(blk('rsvp', 'carte', { title: k.rsvp, lead: k.rsvpLead, yes: 'Je viens', no: 'Je ne peux pas', askPhone: true, pass: passOn(content, boot) }, sceneStyle(base) || { bg: 'back' }));
     if (boot.album_on !== false) blocks.push(blk('album', 'grille', { title: k.album, lead: k.albumLead }));
@@ -341,5 +659,5 @@
     f.src = '/e/' + encodeURIComponent(boot.slug) + '?modifier=' + encodeURIComponent(boot.edit) + '&studio=lire';
     document.body.appendChild(f);
   };
-  S.harvestClassic = harvestClassic; S.harvestAnimated = harvestAnimated;
+  S.harvestClassic = harvestClassic; S.harvestAnimated = harvestAnimated; S.picFrom = picFrom;
 })();

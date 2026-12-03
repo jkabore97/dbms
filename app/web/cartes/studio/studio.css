@@ -11,6 +11,11 @@ html{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-
 .st-root *,.st-root *::before,.st-root *::after{box-sizing:border-box}
 .st-r-droit{--st-rad:0px}.st-r-doux{--st-rad:16px}.st-r-rond{--st-rad:30px}
 .st-card{max-width:720px;margin:0 auto;background:var(--st-paper);min-height:100vh;position:relative;overflow:hidden;box-shadow:0 0 80px rgba(0,0,0,.25)}
+/* the card laid on its table (theme decor « table »): the table's colour
+   around it on a phone too, as on the classic cards (shared.css) — never on
+   a shared link's picture, drawn at 1200 × 630 from the corner */
+.st-decor-table:not(.st-lk-root){padding:calc(env(safe-area-inset-top,0px) + 18px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 40px) max(16px,env(safe-area-inset-left,0px))}
+.st-decor-table .st-card{max-width:640px;min-height:0;box-shadow:0 30px 80px rgba(0,0,0,.3)}
 .st-motif-all .st-card::before{content:"";position:absolute;inset:0;background-image:var(--st-motif);background-size:var(--st-motif-size);opacity:var(--st-motif-o);pointer-events:none;z-index:0}
 
 /* a block */
@@ -54,6 +59,8 @@ html{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-
 .st-btn-ghost{background:transparent;color:inherit;border-color:currentColor;opacity:.85}
 .st-btn.ghost{background:transparent;color:var(--a)}
 .st-bg-accent .st-btn{background:var(--st-paper);color:var(--a);border-color:var(--st-paper)}
+/* a ghost button (« Partager la carte ») stays a ghost on the accent: it was paper with white words (3 December) */
+.st-bg-accent .st-btn-ghost{background:transparent;color:inherit;border-color:currentColor}
 .st-btn .st-ic{width:18px;height:18px}
 /* a block's own buttons (179): their colour (over the accent block's paper), look, shape, size and width */
 .st-b.st-bc .st-btn{background:var(--st-button);color:var(--st-on-button);border-color:var(--st-button)}
@@ -168,6 +175,53 @@ html{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-
 .v-menu .st-prog-dot{display:none}
 .v-menu .st-prog-t{display:block;text-align:center;font-size:.8em;letter-spacing:.22em;text-transform:uppercase;font-family:var(--st-body);font-weight:600}
 .v-menu .st-prog-n{font-size:1.5em}
+/* the classic templates' own programmes (3 December): ruled rows, an icon grid, numbered
+   columns, hours in pills, each step on its photo */
+.st-t-programme.v-lignes .st-prog li,.st-t-programme.v-pastilles .st-prog li{grid-template-columns:76px 34px 1fr;align-items:center;padding:15px 0}
+.st-t-programme.v-lignes .st-prog li{border-bottom:1px solid var(--st-line);border-bottom-color:color-mix(in srgb,currentColor 20%,transparent)}
+.st-t-programme.v-lignes .st-prog li:first-child{border-top:1px solid var(--st-line);border-top-color:color-mix(in srgb,currentColor 20%,transparent)}
+.st-t-programme.v-lignes .st-prog.no-times li,.st-t-programme.v-pastilles .st-prog.no-times li{grid-template-columns:34px 1fr}
+.st-t-programme.v-lignes .st-prog-t{text-align:left;padding-top:0;font-size:1.05em}
+.st-t-programme.v-lignes .st-prog-w,.st-t-programme.v-pastilles .st-prog-w{padding-top:0}
+.st-t-programme.v-lignes .st-prog-dot,.st-t-programme.v-pastilles .st-prog-dot,.st-t-programme.v-icones .st-prog-dot,.st-t-programme.v-photos .st-prog-dot{width:34px;height:34px;border:0;background:none}
+.st-t-programme.v-lignes.st-scene-dark .st-prog-dot,.st-t-programme.v-pastilles.st-scene-dark .st-prog-dot,.st-t-programme.v-icones.st-scene-dark .st-prog-dot{color:inherit}
+.st-t-programme.v-lignes .st-prog-dot .st-ic,.st-t-programme.v-pastilles .st-prog-dot .st-ic{width:23px;height:23px}
+.st-t-programme.v-pastilles .st-prog li{grid-template-columns:96px 34px 1fr}
+.st-t-programme.v-pastilles .st-prog-t{justify-self:start;padding:8px 11px;border-radius:999px;background:var(--st-ink);color:var(--st-paper);font:700 .76em/1.15 var(--st-display);text-align:center}
+.st-t-programme.v-pastilles .st-prog-t:empty{padding:0;background:none}
+/* on a coloured ground the pill is drawn, not filled */
+.st-t-programme.v-pastilles:not(.st-bg-paper):not(.st-bg-soft) .st-prog-t{background:none;color:inherit;box-shadow:inset 0 0 0 1px currentColor}
+.st-t-programme.v-icones .st-prog{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 8px;max-width:520px;text-align:center}
+.st-t-programme.v-icones .st-prog li{display:flex;flex-direction:column;align-items:center;gap:5px;padding:0}
+.st-t-programme.v-icones .st-prog-dot{order:-1;width:auto;height:auto;margin-bottom:6px}
+.st-t-programme.v-icones .st-prog-dot .st-ic{width:30px;height:30px}
+.st-t-programme.v-icones .st-prog-t{text-align:center;padding:0;font:600 .68em/1.3 var(--st-body);letter-spacing:.2em;text-transform:uppercase;color:inherit}
+.st-t-programme.v-icones .st-prog-w{text-align:center;padding:0}
+.st-t-programme.v-icones .st-prog-n{font:400 1.5em/1.15 var(--st-script)}
+.st-t-programme.v-icones .st-prog-d{font-size:.8em}
+.st-t-programme.v-colonnes .st-prog{display:flex;max-width:none;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;counter-reset:st-step;padding-bottom:4px}
+.st-t-programme.v-colonnes .st-prog::-webkit-scrollbar{display:none}
+.st-t-programme.v-colonnes .st-prog li{flex:0 0 33.333%;min-width:112px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 0 4px;text-align:center;scroll-snap-align:start;counter-increment:st-step}
+.st-t-programme.v-colonnes .st-prog li::before{content:counter(st-step,decimal-leading-zero);align-self:stretch;font:400 1.5em/1 var(--st-display);padding-bottom:14px;margin-bottom:10px;border-bottom:1px solid currentColor}
+.st-t-programme.v-colonnes .st-prog-dot{display:none}
+.st-t-programme.v-colonnes .st-prog-w{display:contents}
+.st-t-programme.v-colonnes .st-prog-n{order:1;padding:0 8px;font:600 .7em/1.45 var(--st-body);letter-spacing:.2em;text-transform:uppercase}
+.st-t-programme.v-colonnes .st-prog-t{order:2;padding:0 8px;text-align:center;font:400 .88em/1.45 var(--st-body);color:inherit}
+.st-t-programme.v-colonnes .st-prog-d{order:3;padding:0 8px;font-size:.88em;line-height:1.45}
+.st-t-programme.v-photos .st-prog{display:grid;gap:14px;max-width:520px}
+.st-t-programme.v-photos .st-prog li{display:block;position:relative;padding:0;border-radius:var(--st-rad);overflow:hidden;background:var(--st-soft);color:var(--st-ink);text-align:center}
+.st-t-programme.v-photos .st-prog-ph{display:block;width:100%;aspect-ratio:4/3;margin:0;border-radius:0}
+.st-t-programme.v-photos .st-prog-in{display:grid;justify-items:center;gap:5px;padding:22px 18px}
+.st-t-programme.v-photos li.has-ph .st-prog-in{position:absolute;left:0;right:0;bottom:0;padding:60px 18px 20px;color:#fff;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.62))}
+.st-t-programme.v-photos .st-prog-dot{width:auto;height:auto;color:inherit}
+.st-t-programme.v-photos .st-prog-dot .st-ic{width:24px;height:24px}
+.st-t-programme.v-photos .st-prog-l{margin:0;font:600 .78em/1.45 var(--st-body);letter-spacing:.2em;text-transform:uppercase}
+.st-t-programme.v-photos .st-prog-l .st-prog-t,.st-t-programme.v-photos .st-prog-l .st-prog-n{font:inherit;color:inherit;padding:0}
+.st-t-programme.v-photos .st-prog-d{font-size:.9em;opacity:.9}
+/* a long word (a name, a place, « Présentation ») breaks in its column, hyphenated where the phone knows French: it ran over the next one, out of the card (3 December) */
+.st-t-programme.v-lignes .st-prog li,.st-t-programme.v-pastilles .st-prog li,.st-t-programme.v-icones .st-prog li,.st-t-programme.v-colonnes .st-prog li,.st-t-programme.v-photos .st-prog li{overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.st-t-programme.v-lignes .st-prog-w,.st-t-programme.v-pastilles .st-prog-w,.st-t-programme.v-icones .st-prog li,.st-t-programme.v-icones .st-prog li>*,.st-t-programme.v-photos .st-prog-in>*{min-width:0;max-width:100%}
+@media (max-width:420px){.st-t-programme.v-lignes .st-prog li{grid-template-columns:68px 30px 1fr}.st-t-programme.v-pastilles .st-prog li{grid-template-columns:90px 30px 1fr}.st-t-programme.v-lignes .st-prog.no-times li,.st-t-programme.v-pastilles .st-prog.no-times li{grid-template-columns:30px 1fr}}
 
 /* infos */
 .st-infos{list-style:none;margin:20px auto 0;padding:0;text-align:left;max-width:480px;display:grid;gap:14px}
@@ -176,7 +230,14 @@ html{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-
 .st-info-t{display:block;font:600 .74em/1.4 var(--st-body);letter-spacing:.2em;text-transform:uppercase;margin-bottom:3px}
 .st-info-x{display:block;font-size:.98em;line-height:1.6}
 .v-grille .st-infos{grid-template-columns:repeat(2,1fr);max-width:none}
+/* three side by side (a template's « Née le · Poids · Taille », « Date · Heure · Lieu ») */
+.v-grille .st-infos.n3{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.v-grille .st-infos.n3 li{padding:14px 8px;min-width:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+/* one under the other on a small phone: three side by side cut their words (3 December) */
+@media (max-width:360px){.v-grille .st-infos.n3{grid-template-columns:minmax(0,1fr)}}
 .v-grille .st-infos li{grid-template-columns:1fr;background:var(--st-soft);border-radius:var(--st-rad);padding:16px;text-align:center;justify-items:center}
+/* on a coloured ground its boxes take the words' colour, lightly: soft boxes under white words could not be read (3 December) */
+.st-t-infos.v-grille:not(.st-bg-paper):not(.st-bg-soft) .st-infos li{background:rgba(128,128,128,.14);background:color-mix(in srgb,currentColor 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,currentColor 22%,transparent)}
 
 /* countdown */
 .st-cd{display:flex;justify-content:center;gap:12px;margin-top:6px}
