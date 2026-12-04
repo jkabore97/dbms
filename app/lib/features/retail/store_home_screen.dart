@@ -837,7 +837,10 @@ class _StoreHomeScreenState extends State<StoreHomeScreen>
         icon: Icons.payments_outlined,
         selectedIcon: Icons.payments,
         label: s.sale,
-        onTap: () {},
+        // Back here through the bar (business_frame): read again.
+        onTap: () {
+          if (mounted) unawaited(_load());
+        },
         route: '',
       ),
       primary: [

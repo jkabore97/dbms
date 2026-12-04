@@ -225,11 +225,17 @@ class _LivestockScreenState extends State<LivestockScreen>
                     ),
                     if (herd.losses > 0 || herd.births > 0) ...[
                       const SizedBox(height: 6),
+                      // One of each is singular: « 1 perte », never « 1 pertes »
+                      // (seen filming the farm's tutorial, 4 December).
                       Text(
-                        context.tr('{births} naissances · {losses} pertes', {
-                          'births': herd.births.toStringAsFixed(0),
-                          'losses': herd.losses.toStringAsFixed(0),
-                        }),
+                        [
+                          herd.births.round() == 1
+                              ? context.tr('1 naissance')
+                              : context.tr('{n} naissances', {'n': herd.births.toStringAsFixed(0)}),
+                          herd.losses.round() == 1
+                              ? context.tr('1 perte')
+                              : context.tr('{n} pertes', {'n': herd.losses.toStringAsFixed(0)}),
+                        ].join(' · '),
                         style: theme.textTheme.bodySmall,
                       ),
                     ],

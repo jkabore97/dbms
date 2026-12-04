@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../core/money/money_types.dart' show canWriteTypes;
 import 'package:flutter/material.dart';
 import '../../core/help/help_repository.dart';
@@ -588,7 +590,10 @@ class _FarmHomeScreenState extends State<FarmHomeScreen>
         // Not "Aujourd'hui": that is already the heading of the day's list
         // on this page, and one word twice on a screen reads as two places.
         label: context.tr('Accueil'),
-        onTap: () {},
+        // Back here through the bar (business_frame): the day read again.
+        onTap: () {
+          if (mounted) unawaited(_refresh());
+        },
         route: '',
       ),
       primary: [

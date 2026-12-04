@@ -6140,8 +6140,14 @@ const enStrings = <String, String>{
       'Available',
   'part Marakaj {amount}':
       'Marakaj\'s share {amount}',
-  '{births} naissances · {losses} pertes':
-      '{births} births · {losses} losses',
+  '1 naissance':
+      '1 birth',
+  '{n} naissances':
+      '{n} births',
+  '1 perte':
+      '1 loss',
+  '{n} pertes':
+      '{n} losses',
   '{n} tentatives':
       '{n} attempts',
   '{n} tentative':
