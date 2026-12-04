@@ -50,7 +50,12 @@ String translate(String language, String fr, [Map<String, Object?> args = const 
   // A sentence the server wrote before 147 (« Mara Pro complet », « Cadeau
   // de Mara ») is read as its new self, in both languages.
   final key = enStrings.containsKey(fr) ? fr : oldNameText(fr);
-  var s = language == 'en' ? (enStrings[key] ?? key) : key;
+  // « Reçu|document »: one French word with two meanings in English (a
+  // receipt; money received, « Reçu » alone). What follows the bar says
+  // which, for the English map, and is never shown.
+  final bar = key.indexOf('|');
+  final english = language == 'en' ? enStrings[key] : null;
+  var s = english ?? (bar > 0 ? key.substring(0, bar) : key);
   for (final e in args.entries) {
     s = s.replaceAll('{${e.key}}', '${e.value}');
   }

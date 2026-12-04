@@ -952,7 +952,7 @@ class _SaleFlowState extends State<SaleFlow> {
 
   String _receiptText(double total) {
     final b = StringBuffer();
-    b.writeln(widget.orgName.isNotEmpty ? widget.orgName : context.tr('Reçu'));
+    b.writeln(widget.orgName.isNotEmpty ? widget.orgName : context.tr('Reçu|document'));
     b.writeln(_stamp());
     b.writeln();
     for (final l in _lines) {
