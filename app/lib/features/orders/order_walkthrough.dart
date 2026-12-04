@@ -294,7 +294,8 @@ class _OrderWalkthroughState extends State<OrderWalkthrough> {
           context.tr('Prête. On a prévenu {name}.', n),
           _order.fulfilment == 'delivery'
               ? context.tr('Les livreurs la voient maintenant. Vous pouvez aussi la livrer vous-même.')
-              : context.tr('Quand {name} vient la chercher, touchez « Remise au client ».', n)
+              // The button under it, by its own words (stageAction).
+              : context.tr('Quand {name} vient la chercher, touchez « Remettre au client ».', n)
         ),
       'in_transit' when _selfDelivering => (
           context.tr('En route : vous livrez {name}.', n),
