@@ -51,6 +51,19 @@ void main() {
       expect(fr(2, null), '');
       expect(fr(2, '  sac '), 'sacs');
     });
+
+    test('a unit with a bracket has its plural written already: as typed', () {
+      expect(fr(2, 'sac(s)'), 'sac(s)');
+      expect(fr(3, 'bouteille(s)'), 'bouteille(s)');
+      expect(fr(2, 'sac (50 kg)'), 'sac (50 kg)');
+      expect(fr(1, 'sac(s)'), 'sac(s)');
+    });
+
+    test('French unless English: pluralUnit on its own writes French', () {
+      expect(pluralUnit('animal'), 'animaux');
+      expect(pluralUnit('animal', language: 'fr'), 'animaux');
+      expect(pluralUnit('animal', language: 'en'), 'animals');
+    });
   });
 
   group('English', () {
@@ -63,6 +76,28 @@ void main() {
       expect(en(3, 'bird'), 'birds');
       expect(en(10, 'head'), 'head');
       expect(en(2, 'kg'), 'kg');
+    });
+
+    test('English plurals, not French ones: -es, -ies, and an s for the rest', () {
+      expect(en(2, 'box'), 'boxes');
+      expect(en(3, 'bunch'), 'bunches');
+      expect(en(2, 'glass'), 'glasses');
+      expect(en(4, 'dish'), 'dishes');
+      expect(en(2, 'berry'), 'berries');
+      expect(en(5, 'tray'), 'trays', reason: 'a vowel before the y');
+      expect(en(2, 'animal'), 'animals');
+      expect(en(2, 'festival'), 'festivals');
+      expect(en(12, 'plateau'), 'plateaus');
+      expect(en(2, 'sac'), 'sacs');
+      expect(en(2, 'bag of rice'), 'bags of rice');
+      expect(en(2, 'Box'), 'Boxes');
+      expect(en(2, 'BUNCH'), 'BUNCHES');
+    });
+
+    test('kept: a single final s (typed plural, the business\'s French), symbols, a bracket', () {
+      for (final u in ['bags', 'tas', 'colis', 'kg', 'L', 'm²', '1 L', '400g', 'HEAD', 'sac(s)', 'bag(s)', 'grand sac']) {
+        expect(en(5, u), u, reason: u);
+      }
     });
   });
 }
