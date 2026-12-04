@@ -28,8 +28,14 @@ class _A implements SetupActions {
 }
 
 void main() {
-  test('every context.tr() phrase in lib/ has its English', () {
-    final call = RegExp(r"context\.tr\(\s*'((?:[^'\\]|\\.)*)'");
+  test('every context.tr() and translate() phrase in lib/ has its English', () {
+    // context.tr('…') on a screen; translate(trCurrent, '…') for the words
+    // said without one — a code refused (« Code actuel incorrect. » had no
+    // English, and was shown in French on an English phone).
+    final calls = [
+      RegExp(r"context\.tr\(\s*'((?:[^'\\]|\\.)*)'"),
+      RegExp(r"\btranslate\(\s*\w+\s*,\s*'((?:[^'\\]|\\.)*)'"),
+    ];
     final entry = RegExp(r"^  '((?:[^'\\]|\\.)*)':", multiLine: true);
     final english = entry
         .allMatches(File('lib/core/l10n/en.dart').readAsStringSync())
@@ -38,8 +44,11 @@ void main() {
     final missing = <String>{};
     for (final f in Directory('lib').listSync(recursive: true)) {
       if (f is! File || !f.path.endsWith('.dart')) continue;
-      for (final m in call.allMatches(f.readAsStringSync())) {
-        if (!english.contains(m.group(1))) missing.add('${f.path}: ${m.group(1)}');
+      final src = f.readAsStringSync();
+      for (final call in calls) {
+        for (final m in call.allMatches(src)) {
+          if (!english.contains(m.group(1))) missing.add('${f.path}: ${m.group(1)}');
+        }
       }
     }
     expect(missing, isEmpty, reason: 'add these to lib/core/l10n/en.dart');

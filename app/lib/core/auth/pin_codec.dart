@@ -3,6 +3,8 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 
+import '../l10n/tr.dart';
+
 /// Hashing for the device PIN.
 ///
 /// The PIN is not a password and is not pretending to be one. Four digits is
@@ -58,15 +60,15 @@ class PinCodec {
   /// not all the same, not a straight run up or down.
   static String? validate(String pin) {
     if (pin.length != 4 || int.tryParse(pin) == null) {
-      return 'Le code doit contenir 4 chiffres.';
+      return translate(trCurrent, 'Le code doit contenir 4 chiffres.');
     }
     if (RegExp(r'^(\d)\1{3}$').hasMatch(pin)) {
-      return 'Choisissez un code moins simple.';
+      return translate(trCurrent, 'Choisissez un code moins simple.');
     }
     const runs = ['0123', '1234', '2345', '3456', '4567', '5678', '6789'];
     final reversed = pin.split('').reversed.join();
     if (runs.contains(pin) || runs.contains(reversed)) {
-      return 'Choisissez un code moins simple.';
+      return translate(trCurrent, 'Choisissez un code moins simple.');
     }
     return null;
   }

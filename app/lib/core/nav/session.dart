@@ -941,10 +941,10 @@ class SessionController extends ChangeNotifier {
     final salt = identity?.pinSalt;
     final hash = identity?.pinHash;
     if (identity == null || salt == null || hash == null) {
-      return 'Aucun code n\'est enregistré sur ce téléphone.';
+      return translate(trCurrent, 'Aucun code n\'est enregistré sur ce téléphone.');
     }
     if (!PinCodec.verify(current, salt: salt, hash: hash)) {
-      return 'Code actuel incorrect.';
+      return translate(trCurrent, 'Code actuel incorrect.');
     }
     final problem = PinCodec.validate(next);
     if (problem != null) return problem;
