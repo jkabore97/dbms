@@ -22,6 +22,7 @@ import '../notify/notifications_screen.dart' show NotificationBell;
 import '../notify/push_offer.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
 import 'package:kaj_app/core/theme/mara_sheet.dart';
+import '../../core/format/decimal.dart';
 
 /// The livreur's whole world on one page.
 ///
@@ -641,7 +642,7 @@ class _EarningsStrip extends StatelessWidget {
         ),
         Text(
             '${(today?.courses ?? 0) > 1 ? context.tr('{n} courses', {'n': today!.courses}) : context.tr('{n} course', {'n': today?.courses ?? 0})}'
-            ' · ${(today?.km ?? 0).toStringAsFixed(1)} km'
+            ' · ${context.fixed(today?.km ?? 0, 1)} km'
             '${(today?.share ?? 0) > 0 ? ' · ${context.tr('part Marakaj {amount}', {'amount': money.format(today!.share)})}' : ''}',
             style: const TextStyle(fontSize: 13, color: ShopStyle.mist)),
       ],
@@ -849,7 +850,7 @@ class _JobCard extends StatelessWidget {
                 [
                   if (job.ownShop) context.tr('Votre boutique'),
                   if (job.toShopKm != null)
-                    context.tr('à {km} km de vous', {'km': job.toShopKm!.toStringAsFixed(1)}),
+                    context.tr('à {km} km de vous', {'km': context.fixed(job.toShopKm!, 1)}),
                 ].join(' · '),
                 style: TextStyle(
                     fontSize: 13,
@@ -919,7 +920,7 @@ class _JobCard extends StatelessWidget {
                 job.deliveryFee == null
                     ? context.tr('Course : prix à convenir')
                     : 'Course : ${money.format(job.deliveryFee!)}'
-                        '${job.distanceKm == null ? '' : ' · ${job.distanceKm!.toStringAsFixed(1)} km'}',
+                        '${job.distanceKm == null ? '' : ' · ${context.fixed(job.distanceKm!, 1)} km'}',
                 style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,

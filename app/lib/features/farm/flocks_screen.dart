@@ -13,6 +13,7 @@ import 'farm_animal_flows.dart';
 import '../common/attention_banner.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
 import '../../core/notify/bell_room.dart';
+import '../../core/format/decimal.dart';
 
 /// The batches, and how they are doing.
 ///
@@ -376,7 +377,7 @@ class _FlockCard extends StatelessWidget {
                   child: _Stat(
                     label: context.tr('Morts'),
                     value: '${flock.died}',
-                    hint: '${(flock.mortalityRate * 100).toStringAsFixed(1)} %',
+                    hint: '${context.fixed(flock.mortalityRate * 100, 1)} %',
                     tint: worrying ? theme.colorScheme.error : null,
                   ),
                 ),

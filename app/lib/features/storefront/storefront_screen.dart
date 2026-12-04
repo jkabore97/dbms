@@ -47,6 +47,7 @@ import 'visitors_badge.dart';
 import 'whatsapp_verify_screen.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
 import '../common/keyboard_sheet.dart';
+import '../../core/format/decimal.dart';
 import 'package:kaj_app/features/common/phone_field.dart' show PhoneInput;
 
 /// A shop's window, for the street.
@@ -1995,7 +1996,7 @@ class _OrderSheetState extends State<OrderSheet> {
   String get _tooFarSentence {
     final km = _distanceKm == null
         ? ''
-        : ' (${_distanceKm!.toStringAsFixed(1)} km';
+        : ' (${context.fixed(_distanceKm!, 1)} km';
     final max = _maxKm == null
         ? (km.isEmpty ? '' : ')')
         : '${km.isEmpty ? ' (' : ', '}${context.tr('livraison jusqu\'à {km} km', {'km': _maxKm!.toStringAsFixed(0)})})';
