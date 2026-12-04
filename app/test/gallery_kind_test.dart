@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -7,10 +8,13 @@ import 'package:kaj_app/core/auth/models.dart';
 import 'package:kaj_app/core/capture/capture_repository.dart';
 import 'package:kaj_app/core/capture/models.dart';
 import 'package:kaj_app/core/db/local_db.dart';
+import 'package:kaj_app/core/l10n/en.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
 import 'package:kaj_app/features/capture/gallery_screen.dart';
 import 'package:kaj_app/l10n/strings.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'tr_literals.dart';
 
 /// « Photos »: each document's type in the person's words. The list showed
 /// the code the server keeps — « receipt », « product_photo » — in English
@@ -55,8 +59,43 @@ void main() {
     expect(translate('en', 'Reçu|document'), 'Receipt');
     expect(translate('en', 'Reçu'), 'Received');
     expect(translate('fr', 'Reçu'), 'Reçu');
-    // A meaning with no English yet reads its French, without the bar.
-    expect(translate('en', 'Reçu|un sens à venir'), 'Reçu');
+  });
+
+  test('free text with a bar is shown whole, in both languages: only a phrase of the map has a meaning', () {
+    // An article's name, an account's, a server's refusal, a journal line:
+    // what the person or the server wrote, never cut at its bar.
+    for (final text in [
+      'Riz | sac de 25 kg',
+      'Huile|bidon de 5 L',
+      'Caisse | boutique du marché',
+      'Reçu|un sens à venir',
+      '|',
+    ]) {
+      expect(translate('fr', text), text, reason: 'fr: $text');
+      expect(translate('en', text), text, reason: 'en: $text');
+    }
+    expect(translate('en', 'Riz | {n} sacs', {'n': 3}), 'Riz | 3 sacs');
+  });
+
+  test('every phrase with a bar that lib/ hands to tr() or translate() is a phrase of the map', () {
+    // The bar is read only for a phrase of the English map (translate): one
+    // missing from it would show its bar, in French too. tr_coverage checks
+    // context.tr('…'); this checks any tr( or translate(…, '…').
+    final viaTr = RegExp(r"(\btr|\btranslate)\(\s*([\w.']+,\s*)?$");
+    final unescape = RegExp(r'\\(.)');
+    final barred = <String>{};
+    final missing = <String>[];
+    for (final f in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart') || f.path.contains('/l10n/')) continue;
+      for (final l in literals(f.readAsStringSync())) {
+        if (l.interpolated || !l.text.contains('|') || !viaTr.hasMatch(l.before)) continue;
+        final text = l.text.replaceAllMapped(unescape, (m) => m[1] == 'n' ? '\n' : m[1]!);
+        barred.add(text);
+        if (!enStrings.containsKey(text)) missing.add('${f.path}:${l.line}: $text');
+      }
+    }
+    expect(missing, isEmpty, reason: 'add their English to lib/core/l10n/en.dart');
+    expect(barred, contains('Reçu|document'), reason: 'the scan finds the phrases it checks');
   });
 
   for (final (lang, words) in [
