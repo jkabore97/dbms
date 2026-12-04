@@ -2621,6 +2621,10 @@ const enStrings = <String, String>{
       'suspended',
   'trop loin':
       'too far',
+  '1 animal':
+      '1 animal',
+  '1 culture':
+      '1 crop',
   '{animals} animaux':
       '{animals} animals',
   '{base} F jusqu\'à {km} km, puis {perKm} F/km':
