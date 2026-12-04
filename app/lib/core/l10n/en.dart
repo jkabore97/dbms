@@ -5142,10 +5142,14 @@ const enStrings = <String, String>{
       'No orders to handle. Customers order from your vitrine.',
   'Aucune commande passée pour le moment.':
       'No past orders yet.',
+  'Aucune demande passée pour le moment.':
+      'No past requests yet.',
   'Livraison échouée : {why}':
       'Delivery failed: {why}',
   'Le client attend votre réponse.':
       'The customer is waiting for your answer.',
+  'La personne attend votre réponse.':
+      'The person is waiting for your answer.',
   'Aucun livreur ne l\'a prise. Appelez un de vos livreurs, ou livrez-la vous-même.':
       'No courier has taken it. Call one of your couriers, or deliver it yourself.',
   'Cette livraison est en route depuis longtemps : appelez le livreur.':
