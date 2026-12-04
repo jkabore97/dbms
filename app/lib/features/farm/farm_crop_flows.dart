@@ -13,6 +13,7 @@ import '../../core/retail/models.dart';
 import '../../core/retail/retail_repository.dart';
 import '../common/step_flow.dart';
 import 'farm_flows.dart';
+import '../../core/format/units.dart';
 
 /// What grows, one entry at a time (115): « Ajouter une culture » and
 /// « Récolte ».
@@ -773,9 +774,10 @@ class _HarvestFlowState extends State<_HarvestFlow> {
           FlowSummaryRow(
               context.tr('Quantité'),
               _otherUnit == null
-                  ? '${trimQuantity(_qty)} ${crop?.unit ?? ''}'
+                  ? '${trimQuantity(_qty)} ${context.unit(_qty, crop?.unit)}'
                   // Counted as the article is sold: the harvest is written so.
-                  : '${trimQuantity(_shelfQty)} $_shelfUnit (${trimQuantity(_qty)} ${crop?.unit ?? ''})',
+                  : '${trimQuantity(_shelfQty)} ${context.unit(_shelfQty, _shelfUnit)} '
+                      '(${trimQuantity(_qty)} ${context.unit(_qty, crop?.unit)})',
               step: 'quantity', bold: true),
           FlowSummaryRow(context.tr('Qualité'), _grades[_grade] ?? '', step: 'grade'),
           FlowSummaryRow(context.tr('Où'), destLabels[_dest] ?? '', step: 'dest'),
@@ -787,7 +789,7 @@ class _HarvestFlowState extends State<_HarvestFlow> {
                         {'name': crop?.crop ?? ''})
                     : context.tr('+{q} {unit} sur « {name} »', {
                         'q': trimQuantity(_shelfQty),
-                        'unit': _shelfUnit,
+                        'unit': context.unit(_shelfQty, _shelfUnit),
                         'name': article.name,
                       })),
         ],
@@ -815,9 +817,9 @@ class _HarvestFlowState extends State<_HarvestFlow> {
         final unpriced = _toStock && !_stockSkipped && (article == null || article.salePrice == 0);
         final router = GoRouter.maybeOf(context);
         return FlowDone(
-          message: context.tr('{crop} : {q} {unit} récoltés', {
+          message: context.tr('Récolte : {crop}, {q} {unit}', {
             'q': trimQuantity(_shelfQty),
-            'unit': _shelfUnit,
+            'unit': context.unit(_shelfQty, _shelfUnit),
             'crop': crop?.crop ?? '',
           }),
           details: Text(

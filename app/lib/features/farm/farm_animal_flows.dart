@@ -13,6 +13,7 @@ import '../../core/nav/app_scope.dart';
 import '../../core/retail/retail_repository.dart';
 import '../common/step_flow.dart';
 import 'farm_till.dart';
+import '../../core/format/units.dart';
 
 /// The farm's animals, one entry at a time (115): « Ajouter des animaux »
 /// and « Mortalité » (with the rest of what happens to a batch: a weighing,
@@ -672,6 +673,14 @@ class _EventFlowState extends State<_EventFlow> {
         _ => _isFlock ? context.tr('oiseaux') : context.tr('têtes'),
       };
 
+  /// [_unit] after a count of [n]: « 1 oiseau », « 3 oiseaux », « 1 tête » —
+  /// [_unit] alone is the field's, always plural (« 1 têtes » was said).
+  String _unitFor(double n) => switch (_kind) {
+        'weight' => _isFlock ? context.unit(n, context.tr('gramme')) : 'kg',
+        'vaccination' when _isFlock => context.unit(n, context.tr('dose')),
+        _ => context.unit(n, _isFlock ? context.tr('oiseau') : context.tr('tête')),
+      };
+
   bool get _counts => _kind == 'mortality' || _kind == 'sold' || _kind == 'birth';
   double get _qty => FlowNumberField.read(_count) ?? 0;
 
@@ -923,7 +932,7 @@ class _EventFlowState extends State<_EventFlow> {
               step: widget.preset == null && _groups.length > 1 ? 'group' : null),
           FlowSummaryRow(context.tr('Quoi'), _kinds[_kind] ?? '',
               step: widget.kind == null ? 'kind' : null),
-          FlowSummaryRow(context.tr('Nombre'), '${trimQuantity(_qty)} $_unit',
+          FlowSummaryRow(context.tr('Nombre'), '${trimQuantity(_qty)} ${_unitFor(_qty)}',
               step: 'count', bold: true),
           if (_memo != null) FlowSummaryRow(context.tr('Note'), _memo!, step: 'cause'),
         ],
@@ -947,7 +956,7 @@ class _EventFlowState extends State<_EventFlow> {
         message: context.tr('{kind} : {n} {unit} · {group}', {
           'kind': _kinds[_kind] ?? '',
           'n': trimQuantity(_qty),
-          'unit': _unit,
+          'unit': _unitFor(_qty),
           'group': group?.label ?? '',
         }),
         actions: [
