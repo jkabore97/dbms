@@ -118,7 +118,7 @@ class EventsRepository {
     final c = _client;
     if (c == null) return knownTemplates;
     try {
-      final rows = await c.from('event_templates').select().order('sort');
+      final rows = await c.from('event_templates').select().order('sort', ascending: true);
       final list = [for (final r in rows) EventTemplate.fromJson(Map<String, dynamic>.from(r))];
       return list.isEmpty ? knownTemplates : list;
     } catch (_) {

@@ -67,7 +67,7 @@ class ReportsRepository implements BooksStartApi, MembersApi, MoneyTypesApi {
         .select('id, full_name, phone')
         .eq('org_id', orgId)
         .eq('is_active', true)
-        .order('full_name');
+        .order('full_name', ascending: true);
 
     return (rows as List)
         .map((r) => ChurchMember.fromRow(Map<String, dynamic>.from(r as Map)))
@@ -102,7 +102,7 @@ class ReportsRepository implements BooksStartApi, MembersApi, MoneyTypesApi {
         .select('id, full_name, phone, joined_on, created_at')
         .eq('org_id', orgId)
         .eq('is_active', true)
-        .order('full_name');
+        .order('full_name', ascending: true);
     return MembersList(
       members: [
         for (final r in rows as List)

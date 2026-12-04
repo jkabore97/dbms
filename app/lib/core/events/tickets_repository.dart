@@ -77,7 +77,7 @@ class TicketsRepository {
         .select('tickets_on, pay_methods, pay_whatsapp, hold_hours, sales_close_at')
         .eq('id', eventId)
         .single();
-    final types = await c.from('event_ticket_types').select().eq('event_id', eventId).order('sort').order('created_at');
+    final types = await c.from('event_ticket_types').select().eq('event_id', eventId).order('sort', ascending: true).order('created_at', ascending: true);
     // the places gone, each type's (the owner: « isn't the number of
     // tickets supposed to decrease? » — the list said only the total)
     final list = <TicketType>[];
@@ -245,7 +245,7 @@ class TicketsRepository {
   // ------------------------------------------------------------ 163
   /// The types on sale (163: the door's sale, read by its team too).
   Future<List<TicketType>> activeTypes(String eventId) async {
-    final rows = await _require().from('event_ticket_types').select().eq('event_id', eventId).eq('active', true).order('sort');
+    final rows = await _require().from('event_ticket_types').select().eq('event_id', eventId).eq('active', true).order('sort', ascending: true);
     return [for (final t in rows) TicketType.fromJson(Map<String, dynamic>.from(t))];
   }
 
