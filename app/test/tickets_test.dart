@@ -296,7 +296,7 @@ void main() {
     // The list downloaded; then the signal goes.
     await tester.tap(find.byKey(const Key('door-download')));
     await tester.pumpAndSettle();
-    expect(find.textContaining('2 billets sur ce téléphone · 1 entrés'), findsOneWidget);
+    expect(find.textContaining('2 billets sur ce téléphone · 1 entré · '), findsOneWidget, reason: 'one in: « 1 entré »');
     t.offline = true;
     next = 'https://marakaj.com/e/concert-fatim-ab12/billet/$_ticket2';
     await tester.tap(find.byKey(const Key('door-scan')));

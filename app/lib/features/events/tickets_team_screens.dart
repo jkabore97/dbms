@@ -194,11 +194,15 @@ class _TicketReportScreenState extends State<TicketReportScreen> {
                     KajCard(
                       child: ListTile(
                         title: Text('${(t as Map)['name']}'),
-                        subtitle: Text(context.tr('{sold} vendus{cap} · {in} entrés', {
-                          'sold': n(t['sold']),
-                          'cap': t['capacity'] == null ? '' : ' / ${t['capacity']}',
-                          'in': n(t['entered']),
-                        })),
+                        subtitle: Text([
+                          n(t['sold']) == 1
+                              ? context.tr('1 vendu{cap}', {'cap': t['capacity'] == null ? '' : ' / ${t['capacity']}'})
+                              : context.tr('{sold} vendus{cap}', {
+                                  'sold': n(t['sold']),
+                                  'cap': t['capacity'] == null ? '' : ' / ${t['capacity']}',
+                                }),
+                          enteredCount(context, n(t['entered']).round()),
+                        ].join(' · ')),
                         trailing: Text(money.format(n(t['revenue'])), style: const TextStyle(fontWeight: FontWeight.w700)),
                       ),
                     ),
