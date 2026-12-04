@@ -12,8 +12,18 @@ const enStrings = <String, String>{
       'Total places',
   '{n} restantes':
       '{n} left',
+  '1 restante':
+      '1 left',
   '{n} prises':
       '{n} taken',
+  '1 prise':
+      '1 taken',
+  '1 place':
+      '1 place',
+  '1 jour':
+      '1 day',
+  '1 déjà prise. Vide : illimité.':
+      '1 already taken. Empty: unlimited.',
   'Votre connexion à Marakaj a expiré. Reconnectez-vous pour confirmer votre présence : vous reviendrez sur cette page.':
       'Your Marakaj sign-in has expired. Sign in again to confirm your presence: you will come back to this page.',
   'Votre connexion à Marakaj a expiré. Reconnectez-vous pour demander vos billets : vous reviendrez sur cette page.':
@@ -9109,6 +9119,8 @@ const enStrings = <String, String>{
       'Places held until {date}',
   '{n} billets gardés sur ce téléphone.':
       '{n} tickets kept on this phone.',
+  '1 billet gardé sur ce téléphone.':
+      '1 ticket kept on this phone.',
   'Scans envoyés.':
       'Scans sent.',
   'Scans envoyés. {n} billet(s) étaient déjà utilisés ailleurs.':
@@ -9133,8 +9145,16 @@ const enStrings = <String, String>{
       'No signal in the hall?',
   'Téléchargez la liste des billets avant l’ouverture : le téléphone contrôle alors seul.':
       'Download the ticket list before opening: the phone then checks on its own.',
-  '{n} billets sur ce téléphone · {in} entrés · liste du {date}':
-      '{n} tickets on this phone · {in} in · list from {date}',
+  '1 billet sur ce téléphone':
+      '1 ticket on this phone',
+  '{n} billets sur ce téléphone':
+      '{n} tickets on this phone',
+  '1 entré':
+      '1 in',
+  '{in} entrés':
+      '{in} in',
+  'liste du {date}':
+      'list from {date}',
   'Télécharger la liste':
       'Download the list',
   'Mettre à jour la liste':
@@ -9201,8 +9221,10 @@ const enStrings = <String, String>{
       'In',
   'Par type':
       'By type',
-  '{sold} vendus{cap} · {in} entrés':
-      '{sold} sold{cap} · {in} in',
+  '1 vendu{cap}':
+      '1 sold{cap}',
+  '{sold} vendus{cap}':
+      '{sold} sold{cap}',
   'Par personne':
       'By person',
   'Personne n’a encore validé ni scanné.':

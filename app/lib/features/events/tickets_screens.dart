@@ -136,6 +136,18 @@ class TicketsCard extends StatelessWidget {
 /// How long an unpaid request holds its places.
 const ticketHoldChoices = [6, 12, 24, 48, 72, 120, 168];
 
+/// The door's list on the phone: « 11 billets sur ce téléphone · 1 entré ·
+/// liste du 23 janv. · 19:40 » — one in the singular (it read « 1 entrés »).
+String doorListLine(BuildContext context, int tickets, int entered, String date) => [
+      tickets == 1 ? context.tr('1 billet sur ce téléphone') : context.tr('{n} billets sur ce téléphone', {'n': tickets}),
+      enteredCount(context, entered),
+      context.tr('liste du {date}', {'date': date}),
+    ].join(' · ');
+
+/// « 1 entré », « 12 entrés ».
+String enteredCount(BuildContext context, int n) =>
+    n == 1 ? context.tr('1 entré') : context.tr('{in} entrés', {'in': n});
+
 /// The sale laid out: on or off, the types and their prices and places,
 /// where the buyer pays, the WhatsApp the buyer writes to, how long a
 /// request holds, when the sale closes.
@@ -311,9 +323,9 @@ class _TicketSetupScreenState extends State<TicketSetupScreen> {
                     child: ListTile(
                       title: Text(t.name),
                       subtitle: Text(
-                          '${money.format(t.price)} · ${t.capacity == null ? context.tr('places illimitées') : context.tr('{n} places', {'n': t.capacity})}'
-                          '${t.taken == null ? '' : ' · ${context.tr('{n} prises', {'n': t.taken})}'}'
-                          '${t.left == null ? '' : ' · ${context.tr('{n} restantes', {'n': t.left})}'}'),
+                          '${money.format(t.price)} · ${t.capacity == null ? context.tr('places illimitées') : t.capacity == 1 ? context.tr('1 place') : context.tr('{n} places', {'n': t.capacity})}'
+                          '${t.taken == null ? '' : ' · ${t.taken == 1 ? context.tr('1 prise') : context.tr('{n} prises', {'n': t.taken})}'}'
+                          '${t.left == null ? '' : ' · ${t.left == 1 ? context.tr('1 restante') : context.tr('{n} restantes', {'n': t.left})}'}'),
                       onTap: () => _editType(t),
                       trailing: IconButton(
                         tooltip: context.tr('Retirer'),
@@ -378,7 +390,11 @@ class _TicketSetupScreenState extends State<TicketSetupScreen> {
                     for (final h in ticketHoldChoices)
                       DropdownMenuItem(
                         value: h,
-                        child: Text(h % 24 == 0 ? context.tr('{n} jours', {'n': h ~/ 24}) : context.tr('{n} heures', {'n': h})),
+                        child: Text(h == 24
+                            ? context.tr('1 jour')
+                            : h % 24 == 0
+                                ? context.tr('{n} jours', {'n': h ~/ 24})
+                                : context.tr('{n} heures', {'n': h})),
                       ),
                   ],
                   onChanged: (v) {
@@ -494,9 +510,11 @@ class _TypeDialogState extends State<_TypeDialog> {
           decoration: InputDecoration(
             labelText: context.tr('Places au total'),
             // what is already gone, so the total is not read as what is left
-            helperText: (widget.initial?.taken ?? 0) > 0
+            helperText: (widget.initial?.taken ?? 0) > 1
                 ? context.tr('{taken} déjà prises. Vide : illimité.', {'taken': widget.initial!.taken})
-                : context.tr('Vide : illimité'),
+                : widget.initial?.taken == 1
+                    ? context.tr('1 déjà prise. Vide : illimité.')
+                    : context.tr('Vide : illimité'),
           ),
         ),
         if (_problem != null)
@@ -917,7 +935,9 @@ class _TicketDoorScreenState extends State<TicketDoorScreen> {
         _kept = merged;
         _keptAt = DateTime.now();
       });
-      _say(context.tr('{n} billets gardés sur ce téléphone.', {'n': merged.length}));
+      _say(merged.length == 1
+          ? context.tr('1 billet gardé sur ce téléphone.')
+          : context.tr('{n} billets gardés sur ce téléphone.', {'n': merged.length}));
     } catch (e) {
       if (mounted) _say(AuthRepository.describeError(e));
     } finally {
@@ -1061,11 +1081,8 @@ class _TicketDoorScreenState extends State<TicketDoorScreen> {
                 Text(
                   kept == null
                       ? context.tr('Téléchargez la liste des billets avant l’ouverture : le téléphone contrôle alors seul.')
-                      : context.tr('{n} billets sur ce téléphone · {in} entrés · liste du {date}', {
-                          'n': kept.length,
-                          'in': kept.where((t) => t.status == 'used').length,
-                          'date': _keptAt == null ? '' : DateFormat('d MMM · HH:mm', context.trLocale).format(_keptAt!),
-                        }),
+                      : doorListLine(context, kept.length, kept.where((t) => t.status == 'used').length,
+                          _keptAt == null ? '' : DateFormat('d MMM · HH:mm', context.trLocale).format(_keptAt!)),
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 8),
