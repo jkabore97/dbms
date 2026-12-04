@@ -2268,6 +2268,8 @@ const enStrings = <String, String>{
       'Yearly',
   'Annuel · {_monthsOffered} mois offerts':
       'Yearly · {_monthsOffered} months free',
+  'Annuel · 1 mois offert':
+      'Yearly · 1 month free',
   'Appui long sur une ligne pour la corriger.':
       'Long-press a line to correct it.',
   'Après ce délai hors de l\'application, Marakaj redemande le code de l\'appareil.':
