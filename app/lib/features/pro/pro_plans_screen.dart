@@ -232,9 +232,13 @@ class _ProPlansScreenState extends State<ProPlansScreen> {
                           ButtonSegment(value: 'month', label: Text(context.tr('Mensuel'))),
                           ButtonSegment(
                             value: 'year',
-                            label: Text(_monthsOffered > 0
-                                ? context.tr('Annuel · {_monthsOffered} mois offerts', {'_monthsOffered': _monthsOffered})
-                                : context.tr('Annuel')),
+                            // One month is « offert », in the singular: at 2 900 F a month and 29 900 F
+                            // a year the year saves one month, and the button said « 1 mois offerts ».
+                            label: Text(switch (_monthsOffered) {
+                              0 => context.tr('Annuel'),
+                              1 => context.tr('Annuel · 1 mois offert'),
+                              _ => context.tr('Annuel · {_monthsOffered} mois offerts', {'_monthsOffered': _monthsOffered}),
+                            }),
                           ),
                         ],
                         selected: {_period},
