@@ -335,7 +335,7 @@ void main() {
       await tester.tap(find.byKey(const Key('flow-save')));
       await tester.pumpAndSettle();
       expect(retail.moves, ['o1:accepted']);
-      expect(find.text('Commande acceptée. Fati est prévenu.'), findsOneWidget);
+      expect(find.text('Commande acceptée. On a prévenu Fati.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('order-next-stage')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('flow-step-pack')), findsOneWidget);
@@ -347,13 +347,16 @@ void main() {
       await tester.pump();
       expect(find.text('2 sur 2 prêts'), findsOneWidget);
       await _next(tester);
+      // Fati is a woman: nothing says « prévenu » or « venu » of her.
+      expect(find.text('On a dit à Fati de venir'), findsOneWidget);
       await tester.tap(find.byKey(const Key('flow-save')));
       await tester.pumpAndSettle();
       expect(retail.moves.last, 'o1:ready');
-      expect(find.text('Prête. Fati est prévenu.'), findsOneWidget);
+      expect(find.text('Prête. On a prévenu Fati.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('order-next-stage')));
       await tester.pumpAndSettle();
       expect(find.text('Fati est là ?'), findsOneWidget);
+      expect(find.text('Fati l\'a récupérée'), findsOneWidget, reason: 'was « Fati est venu la chercher »');
       await _next(tester);
       await tester.tap(find.byKey(const Key('flow-option-true')));
       await tester.pump();
@@ -392,7 +395,7 @@ void main() {
       await tester.tap(find.byKey(const Key('flow-save')));
       await tester.pumpAndSettle();
       expect(retail.moves, ['o1:refused:Récolte pas encore prête']);
-      expect(find.text('Commande refusée. Fati est prévenu.'), findsOneWidget);
+      expect(find.text('Commande refusée. On a prévenu Fati.'), findsOneWidget);
     });
 
     testWidgets('an association\'s booking: confirm, then the service done',
@@ -412,7 +415,7 @@ void main() {
       await _next(tester);
       await tester.tap(find.byKey(const Key('flow-save')));
       await tester.pumpAndSettle();
-      expect(find.text('Réservation confirmée. Fati est prévenu.'), findsOneWidget);
+      expect(find.text('Réservation confirmée. On a prévenu Fati.'), findsOneWidget);
       // No packing for a service: straight to « Terminer ».
       expect(find.text('Terminer'), findsOneWidget);
       await tester.tap(find.byKey(const Key('order-next-stage')));

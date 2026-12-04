@@ -4533,13 +4533,13 @@ const enStrings = <String, String>{
   'Je la livre moi-même': 'I deliver it myself',
   'Elle passe « en route » ; vous encaissez la livraison': 'It goes “on the way”; you collect the delivery fee',
   'Remise au client': 'Handed to the customer',
-  '{name} est venu la chercher': '{name} came to collect it',
-  'Réservation refusée. {name} est prévenu.': 'Booking refused. {name} has been told.',
-  'Commande refusée. {name} est prévenu.': 'Order refused. {name} has been told.',
-  'Réservation confirmée. {name} est prévenu.': 'Booking confirmed. {name} has been told.',
-  'Commande acceptée. {name} est prévenu.': 'Order accepted. {name} has been told.',
+  '{name} l\'a récupérée': '{name} collected it',
+  'Réservation refusée. On a prévenu {name}.': 'Booking refused. {name} has been told.',
+  'Commande refusée. On a prévenu {name}.': 'Order refused. {name} has been told.',
+  'Réservation confirmée. On a prévenu {name}.': 'Booking confirmed. {name} has been told.',
+  'Commande acceptée. On a prévenu {name}.': 'Order accepted. {name} has been told.',
   'Ses articles sont retirés de votre stock.': 'Its items are taken off your stock.',
-  'Prête. {name} est prévenu.': 'Ready. {name} has been told.',
+  'Prête. On a prévenu {name}.': 'Ready. {name} has been told.',
   'Les livreurs la voient maintenant. Vous pouvez aussi la livrer vous-même.': 'Couriers can see it now. You can also deliver it yourself.',
   'Quand {name} vient la chercher, touchez « Remise au client ».': 'When {name} comes for it, tap “Handed to the customer”.',
   'En route : vous livrez {name}.': 'On the way: you are delivering to {name}.',
@@ -4574,7 +4574,7 @@ const enStrings = <String, String>{
   'Articles prêts': 'Items ready',
   'Ensuite': 'Next',
   'Proposée aux livreurs': 'Offered to couriers',
-  '{name} est prévenu de venir': '{name} is told to come',
+  'On a dit à {name} de venir': '{name} is told to come',
   'Le paiement n\'a pas pu être noté : touchez « Paiement reçu » sur la commande.': 'The payment could not be noted: tap “Payment received” on the order.',
   'Répondre': 'Answer',
   'Préparer': 'Prepare',
@@ -6402,7 +6402,7 @@ const enStrings = <String, String>{
       'Waiting for the customer',
   'Proposer cette heure':
       'Offer this time',
-  'Autre heure proposée. {name} est prévenu.':
+  'Autre heure proposée. On a prévenu {name}.':
       'Another time offered. {name} has been told.',
   '{name} l\'accepte ou annule dans Mes commandes.':
       '{name} accepts it or cancels in My orders.',
