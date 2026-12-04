@@ -811,6 +811,7 @@ class _SaleFlowState extends State<SaleFlow> {
         _savedRate = tender.rate;
       }
       _pin(total);
+      await _noteTakings(total);
       return true;
     } catch (error) {
       // No signal: kept on the phone (package 7). Not a foreign-currency
@@ -843,6 +844,7 @@ class _SaleFlowState extends State<SaleFlow> {
         }
         _queued = true;
         _pin(total);
+        await _noteTakings(total);
         return true;
       }
       rethrow;
@@ -918,7 +920,20 @@ class _SaleFlowState extends State<SaleFlow> {
     await widget.retail.confirmWavePayment(saleId: saleId, sender: sender);
     _sender = sender;
     _pin(total);
+    await _noteTakings(total);
     return true;
+  }
+
+  /// A farm's sale that was paid: its money on the phone, which is where
+  /// the farm's home reads « Reçu » from ([LocalDb.noteTakings]). A shop's
+  /// home reads its day from the server; a credit took no money.
+  /// Best-effort: the sale is recorded either way.
+  Future<void> _noteTakings(double total) async {
+    if (!widget.farm || _credit || total <= 0) return;
+    try {
+      await widget.retail.noteTakings(
+          orgId: widget.orgId, clientUuid: _clientUuid, amount: total, method: _method);
+    } catch (_) {}
   }
 
   /// What « C'est fait » and the receipt say, fixed at the moment of saving.
