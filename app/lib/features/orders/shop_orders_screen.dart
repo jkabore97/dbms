@@ -483,11 +483,16 @@ class _ShopOrdersScreenState extends State<ShopOrdersScreen>
                                   children: header,
                                 ),
                       // 101: the order books its own sale when it is done.
-                      note: context.tr('La vente est enregistrée quand la commande est remise ou livrée — ne la passez pas à la caisse'),
+                      // An association has no till (134): nothing to say.
+                      note: widget.org.isAssociation
+                          ? null
+                          : context.tr('La vente est enregistrée quand la commande est remise ou livrée — ne la passez pas à la caisse'),
                     ),
                     _List(
                       orders: past,
-                      empty: context.tr('Aucune commande passée pour le moment.'),
+                      empty: widget.org.isAssociation
+                          ? context.tr('Aucune demande passée pour le moment.')
+                          : context.tr('Aucune commande passée pour le moment.'),
                       busyId: _busyId,
                       onWalk: _walk,
                       onOpen: _open,
@@ -613,7 +618,8 @@ class _OrderCard extends StatelessWidget {
 
   final Future<void> Function(ShopOrder)? onBlock;
 
-  /// An association's request: its menu blocks « cette personne ».
+  /// An association's request: its menu blocks « cette personne », and a
+  /// late one says the person waits, not « le client ».
   final bool asked;
   final OrderClock? clock;
   final Future<void> Function(ShopOrder)? onDeliverSelf;
@@ -743,7 +749,9 @@ class _OrderCard extends StatelessWidget {
                   children: [
                     Text(
                         switch (order.status) {
-                          'pending' => context.tr('Le client attend votre réponse.'),
+                          'pending' => asked
+                              ? context.tr('La personne attend votre réponse.')
+                              : context.tr('Le client attend votre réponse.'),
                           'ready' => context.tr('Aucun livreur ne l\'a prise. Appelez un de vos livreurs, ou livrez-la vous-même.'),
                           _ => context.tr('Cette livraison est en route depuis longtemps : appelez le livreur.'),
                         },
