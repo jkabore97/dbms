@@ -4541,7 +4541,7 @@ const enStrings = <String, String>{
   'Ses articles sont retirés de votre stock.': 'Its items are taken off your stock.',
   'Prête. On a prévenu {name}.': 'Ready. {name} has been told.',
   'Les livreurs la voient maintenant. Vous pouvez aussi la livrer vous-même.': 'Couriers can see it now. You can also deliver it yourself.',
-  'Quand {name} vient la chercher, touchez « Remise au client ».': 'When {name} comes for it, tap “Handed to the customer”.',
+  'Quand {name} vient la chercher, touchez « Remettre au client ».': 'When {name} comes for it, tap “Hand to the customer”.',
   'En route : vous livrez {name}.': 'On the way: you are delivering to {name}.',
   'Une fois remise, touchez « Confirmer la livraison ».': 'Once handed over, tap “Confirm the delivery”.',
   'Réservation terminée.': 'Booking done.',
