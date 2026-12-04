@@ -8,6 +8,7 @@ import 'charts.dart';
 import 'widgets.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
 import '../../core/notify/bell_room.dart';
+import '../../core/format/decimal.dart';
 
 /// What the owner sees: what sells more or less, when the shop earns, and how
 /// the takings trend — the "smart things" asked for, over a window they choose.
@@ -287,14 +288,11 @@ class _OwnerAnalyticsScreenState extends State<OwnerAnalyticsScreen> {
       .bodySmall
       ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
 
-  // Whole units read cleaner than "10.000"; fractional stock keeps one place.
-  String _units(double v) =>
-      v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
+  // Whole units read cleaner than "10.000"; fractional stock keeps one
+  // place — with the reader's decimal comma (« 1,7 /jour », not « 1.7 »).
+  String _units(double v) => context.decimal(v);
 
-  String _perDay(double v) {
-    final s = v == v.roundToDouble() ? '${v.round()}' : v.toStringAsFixed(1);
-    return context.tr('{s} /jour', {'s': s});
-  }
+  String _perDay(double v) => context.tr('{s} /jour', {'s': context.decimal(v)});
 }
 
 class _ProductRow extends StatelessWidget {

@@ -137,6 +137,9 @@ void main() {
       expect(find.text('Riz 5kg'), findsWidgets);
       expect(find.text('Le plus vendu'), findsOneWidget);
       expect(find.text('Le plus lent'), findsOneWidget);
+      // Its rate with a decimal comma: « 1.7 /jour » was English.
+      expect(find.text('10 · 9,6 /jour'), findsOneWidget);
+      expect(find.text('5 · 5 /jour'), findsOneWidget);
       // The three chart sections are present.
       expect(find.text('Quand ça se vend'), findsOneWidget);
       expect(find.text('Tendance'), findsOneWidget);

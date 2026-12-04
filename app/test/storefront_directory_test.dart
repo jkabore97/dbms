@@ -79,11 +79,12 @@ void main() {
   });
 
   group('distanceLabel', () {
-    test('metres under a kilometre, one decimal above', () {
+    test('metres under a kilometre, one decimal above, with the reader\'s comma', () {
       expect(distanceLabel(0.4), '400 m');
       expect(distanceLabel(0.999), '999 m');
-      expect(distanceLabel(1.0), '1.0 km');
-      expect(distanceLabel(2.34), '2.3 km');
+      expect(distanceLabel(1.0), '1,0 km');
+      expect(distanceLabel(2.34), '2,3 km');
+      expect(distanceLabel(2.34, language: 'en'), '2.3 km');
     });
 
     test('null in, null out', () {

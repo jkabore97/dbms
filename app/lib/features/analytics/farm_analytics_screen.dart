@@ -12,6 +12,7 @@ import 'widgets.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
 import '../../core/notify/bell_room.dart';
 import '../../core/format/units.dart';
+import '../../core/format/decimal.dart';
 
 /// A farm's analyses (101), drawn like the shop's: what came in and went
 /// out, this month against the last; what sold best and worst; where the
@@ -295,7 +296,7 @@ class _FarmAnalyticsScreenState extends State<FarmAnalyticsScreen> {
                   ),
                   _Figure(
                     icon: Icons.heart_broken_outlined,
-                    value: '${(f.mortality * 100).toStringAsFixed(1)} %',
+                    value: '${context.fixed(f.mortality * 100, 1)} %',
                     label: context.tr('pertes'),
                     colour: maraBrown,
                   ),
