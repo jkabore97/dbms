@@ -9391,6 +9391,10 @@ const enStrings = <String, String>{
       'Refunded: tickets cancelled.',
   'Rembourser':
       'Refund',
+  // 192's refusal, said by the server when a card with paid tickets not
+  // refunded is deleted.
+  'Des billets payés ne sont pas remboursés : dans « Demandes de billets », touchez « Rembourser » pour chacun, puis supprimez la carte.':
+      'Some paid tickets are not refunded: in “Ticket requests”, tap “Refund” for each, then delete the card.',
   'Contrôle':
       'Door check',
   'Lecture':
