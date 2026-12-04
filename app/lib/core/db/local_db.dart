@@ -797,22 +797,26 @@ class LocalDb {
     String orgId,
     DateTime day,
   ) async {
-    final rows = await entriesForDay(orgId, day);
-    final refused = {
-      for (final r in await _db.query(
-        'outbox',
-        columns: ['client_uuid'],
-        where: 'org_id = ? AND synced_at IS NULL AND refused_at IS NOT NULL',
-        whereArgs: [orgId],
-      ))
-        r['client_uuid'],
-    };
+    final start = DateTime.utc(day.year, day.month, day.day).toIso8601String();
+    final end = DateTime.utc(day.year, day.month, day.day)
+        .add(const Duration(days: 1))
+        .toIso8601String();
+    // The day's rows (entriesForDay's) and whether each is a refused sale, in
+    // one read: a home asks this while it opens, and may be gone by a second.
+    final rows = await _db.rawQuery(
+      'SELECT e.amount, e.direction, e.reversed, '
+      "(e.kind = 'sale' AND EXISTS (SELECT 1 FROM outbox o "
+      'WHERE o.client_uuid = e.client_uuid AND o.synced_at IS NULL '
+      'AND o.refused_at IS NOT NULL)) AS refused '
+      'FROM entries e WHERE e.org_id = ? AND e.occurred_at >= ? AND e.occurred_at < ?',
+      [orgId, start, end],
+    );
     var moneyIn = 0.0;
     var moneyOut = 0.0;
 
     for (final row in rows) {
       if ((row['reversed'] as int? ?? 0) == 1) continue;
-      if (row['kind'] == 'sale' && refused.contains(row['client_uuid'])) continue;
+      if ((row['refused'] as int? ?? 0) == 1) continue;
       final amount = (row['amount'] as num).toDouble();
       switch (row['direction']) {
         case 'in':
