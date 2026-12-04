@@ -51,6 +51,10 @@ void main() {
     ('shop, one hint', const OrgSummary(id: 's1', name: 'Boutique', profile: 'retail', roles: ['owner']), [_powder]),
     ('shop, two hints', const OrgSummary(id: 's1', name: 'Boutique', profile: 'retail', roles: ['owner']), [_powder, _condensed]),
     ('farm, one hint', const OrgSummary(id: 'f1', name: 'Ferme', profile: 'farm', roles: ['owner']), [_powder]),
+    // An association's vitrine articles go through the same flow (134's
+    // simpler one: a name, a price, a photo).
+    ('association, one hint',
+        const OrgSummary(id: 'a1', name: 'Entraide', profile: 'association', roles: ['owner']), [_powder]),
   ]) {
     testWidgets('$kind: the name field and its parent stay as they were when hints come',
         (tester) async {
