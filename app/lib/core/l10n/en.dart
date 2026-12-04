@@ -9602,4 +9602,14 @@ const enStrings = <String, String>{
       'ERROR 404',
   'Erreur 404 — cette vitrine n\'existe pas, ou n\'est pas ouverte.':
       'Error 404 — this shop window does not exist, or is not open.',
+  'Code actuel':
+      'Current code',
+  'Nouveau code':
+      'New code',
+  'Nouveau code, encore':
+      'New code, again',
+  'Code actuel incorrect.':
+      'Wrong current code.',
+  'Choisissez un code moins simple.':
+      'Choose a code that is harder to guess.',
 };
