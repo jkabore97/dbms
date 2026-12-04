@@ -15,8 +15,9 @@ import '../l10n/tr.dart';
 String unitFor(num count, String? unit, {String? language}) {
   final u = unit?.trim() ?? '';
   if (u.isEmpty) return '';
-  final many = (language ?? trCurrent) == 'en' ? count.abs() != 1 : count.abs() >= 2;
-  return many ? pluralUnit(u) : u;
+  final lang = language ?? trCurrent;
+  final many = lang == 'en' ? count.abs() != 1 : count.abs() >= 2;
+  return many ? pluralUnit(u, language: lang) : u;
 }
 
 /// The words of a screen: `context.unit(24, 'bouteille')` → « bouteilles ».
@@ -24,15 +25,28 @@ extension UnitsOf on BuildContext {
   String unit(num count, String? unit) => unitFor(count, unit, language: trLanguage);
 }
 
-/// [unit] in the plural, as French writes it: « sac » → « sacs », « plateau »
-/// → « plateaux », « animal » → « animaux », « sac de 50 kg » → « sacs de 50
-/// kg ». A symbol stays as it is (« kg », « L », « m² », « 1 L »), and so
-/// does a word that already ends in s, x or z (« tas », « noix »). An English
-/// word mostly takes its « s » the same way (« bag » → « bags »).
-String pluralUnit(String unit) {
+/// [unit] in the plural, as [language] writes it — French unless 'en'.
+///
+/// French: « sac » → « sacs », « plateau » → « plateaux », « animal » →
+/// « animaux », « sac de 50 kg » → « sacs de 50 kg »; a word that already
+/// ends in s, x or z stays (« tas », « noix »).
+///
+/// English: « bag » → « bags », « box » → « boxes », « bunch » → « bunches »,
+/// « berry » → « berries », « animal » → « animals », « bag of rice » →
+/// « bags of rice ». A word that already ends in a single s stays: a unit
+/// typed in the plural (« bags »), or the business's French (« tas »,
+/// « colis ») read on an English phone.
+///
+/// In both, a symbol stays as it is (« kg », « L », « m² », « 1 L »,
+/// « head »), and so does a unit with a bracket (« sac(s) »): its plural is
+/// written already.
+String pluralUnit(String unit, {String language = 'fr'}) {
   final u = unit.trim();
+  if (u.contains('(')) return u;
+  final english = language == 'en';
+  String plural(String w) => _plural(w, english: english);
   final space = u.indexOf(' ');
-  if (space < 0) return _plural(u);
+  if (space < 0) return plural(u);
   // « sac de 50 kg », « seau d'eau »: the first word, when the rest says what
   // is in it. Anything else is a phrase of the owner's, left as it is.
   final first = u.substring(0, space);
@@ -43,7 +57,7 @@ String pluralUnit(String unit) {
       lower.startsWith('d’') ||
       lower.startsWith('à ') ||
       lower.startsWith('of ');
-  return contents ? '${_plural(first)} $rest' : u;
+  return contents ? '${plural(first)} $rest' : u;
 }
 
 /// Kept as they are: measures and their symbols, in any case (« KG », « L »).
@@ -61,15 +75,31 @@ const _auS = {'landau', 'sarrau', 'pneu', 'bleu', 'émeu'};
 const _alS = {'bal', 'carnaval', 'chacal', 'festival', 'récital', 'régal', 'cal', 'étal'};
 const _ailAux = {'bail', 'corail', 'émail', 'soupirail', 'travail', 'vantail', 'vitrail'};
 
-String _plural(String w) {
+String _plural(String w, {required bool english}) {
   if (w.isEmpty) return w;
   final lower = w.toLowerCase();
   if (_symbols.contains(lower)) return w;
   // « 1L », « 400g », « b. », « kg/sac »: a measure, as written.
   if (RegExp(r'[0-9./]').hasMatch(w)) return w;
-  if (lower.endsWith('s') || lower.endsWith('x') || lower.endsWith('z')) return w;
   final caps = w.length > 1 && w == w.toUpperCase() && w != w.toLowerCase();
   String tail(String t) => caps ? t.toUpperCase() : t;
+  if (english) {
+    if (lower.endsWith('ss') ||
+        lower.endsWith('x') ||
+        lower.endsWith('z') ||
+        lower.endsWith('ch') ||
+        lower.endsWith('sh')) {
+      return w + tail('es');
+    }
+    if (lower.endsWith('s')) return w;
+    if (lower.length > 1 &&
+        lower.endsWith('y') &&
+        !'aeiou'.contains(lower[lower.length - 2])) {
+      return w.substring(0, w.length - 1) + tail('ies');
+    }
+    return w + tail('s');
+  }
+  if (lower.endsWith('s') || lower.endsWith('x') || lower.endsWith('z')) return w;
   if (_ouX.contains(lower)) return w + tail('x');
   if ((lower.endsWith('au') || lower.endsWith('eu')) && !_auS.contains(lower)) {
     return w + tail('x');
