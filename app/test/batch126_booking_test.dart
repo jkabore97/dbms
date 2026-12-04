@@ -746,7 +746,7 @@ void main() {
       await tester.tap(find.byKey(const Key('flow-save')));
       await tester.pumpAndSettle();
       expect(retail.moves, ['b1:accepted']);
-      expect(find.text('Réservation confirmée. Fati est prévenu.'), findsOneWidget);
+      expect(find.text('Réservation confirmée. On a prévenu Fati.'), findsOneWidget);
     });
 
     testWidgets('« Proposer une autre heure »: the same picker, the time sent, the customer told', (tester) async {
@@ -782,7 +782,7 @@ void main() {
       await tester.tap(find.byKey(const Key('flow-save')));
       await tester.pumpAndSettle();
       expect(retail.moves, ['b1:propose:${_tomorrow(14, 30).toIso8601String()}']);
-      expect(find.text('Autre heure proposée. Fati est prévenu.'), findsOneWidget);
+      expect(find.text('Autre heure proposée. On a prévenu Fati.'), findsOneWidget);
       expect(find.byKey(const Key('order-next-stage')), findsNothing, reason: 'the customer\'s turn');
     });
 
@@ -806,7 +806,7 @@ void main() {
       await tester.tap(find.byKey(const Key('flow-save')));
       await tester.pumpAndSettle();
       expect(retail.moves, ['b1:refused:Pas de place à cette heure']);
-      expect(find.text('Réservation refusée. Fati est prévenu.'), findsOneWidget);
+      expect(find.text('Réservation refusée. On a prévenu Fati.'), findsOneWidget);
     });
 
     testWidgets('another time proposed: « en attente du client », off the red banner, not to confirm',
