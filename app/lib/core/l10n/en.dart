@@ -5210,6 +5210,15 @@ const enStrings = <String, String>{
       'For everyone',
   'Sans limite':
       'No limit',
+  'Animaux, bandes et cultures': 'Animals, batches and crops',
+  'Stock, ventes et produits à vendre': 'Stock, sales and produce for sale',
+  'Logo de la ferme': 'Farm logo',
+  'Recettes, dépenses et clôture de la journée': 'Income, expenses and closing the day',
+  'Rapports et relevés de dons': 'Reports and giving statements',
+  'Vitrine en ligne : services et demandes': 'Online vitrine: services and requests',
+  'Membres et cotisations': 'Members and dues',
+  'Logo de l\'association': 'Association logo',
+  'Alertes de nouvelles demandes': 'New request alerts',
   'Caisse, articles et stock':
       'Till, items and stock',
   'Carnet de crédit et reçus':
