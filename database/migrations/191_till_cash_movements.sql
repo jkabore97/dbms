@@ -19,10 +19,15 @@
 --
 -- the last being the day's lines on account 1000 (debit in, credit out),
 -- leaving out the till's own sales and returns — already counted above, a
--- delivered order's cash with its courier (073) as before — and a correction
--- of one of them. A movement corrected the same day nets to nothing (its
--- reversal is on the same account). It is kept on the closing
--- (till_closings.cash_other) and shown on the sheet as its own line.
+-- delivered order's cash with its courier (073) as before — and every
+-- corrected entry together with its correction, whatever their days.
+-- « Annuler » (002's reverse_entry) says the movement never happened, and
+-- its reversal is dated when it reaches the server — the outbox syncs
+-- later, a mistake is often seen the next morning — not the day it
+-- corrects: counted by date, an 800 F expense entered yesterday and
+-- corrected today made today's closing say « Il manque 800 FCFA » with the
+-- drawer right. It is kept on the closing (till_closings.cash_other) and
+-- shown on the sheet as its own line.
 --
 -- Shop and farm close a till; an association closes its day (134), refused
 -- here as before. Same signature, same definer and grants: create or replace
@@ -34,6 +39,11 @@ comment on column till_closings.cash_other is
     'The day''s other cash movements (191): the business''s cash account (1000) '
     'debits less credits, its till sales and returns left out — expenses, '
     'repayments, transfers paid or taken in cash.';
+
+-- The corrections are looked up by the entry they reverse (here, and in
+-- 088's, 134's and 148's « not reversed » tests). Few rows: a partial index.
+create index if not exists journal_entries_reverses_idx
+    on journal_entries (reverses_entry_id) where reverses_entry_id is not null;
 
 create or replace function close_till(
     p_org_id             uuid,
@@ -103,8 +113,11 @@ begin
        and s.occurred_at >= v_from and s.occurred_at < v_to;
 
     -- Every other cash movement of the day (191): the lines on the business's
-    -- cash account, its till's sales and returns (and a correction of one)
-    -- left out — they are counted above.
+    -- cash account. Left out: a correction, and the entry it corrects,
+    -- whatever their days (a reversal is dated when it reaches the server,
+    -- not the day it undoes); the till's sales and returns, counted above —
+    -- sales.entry_id holds each sale's and each return's own entry, and a
+    -- correction of one is a reversal, left out with the rest.
     select coalesce(sum(jl.debit - jl.credit), 0)
       into v_other
       from journal_entries je
@@ -114,10 +127,11 @@ begin
        and a.org_id = p_org_id
        and a.code = '1000'
        and je.created_at >= v_from and je.created_at < v_to
+       and je.reverses_entry_id is null
+       and not exists (select 1 from journal_entries r
+                        where r.org_id = p_org_id and r.reverses_entry_id = je.id)
        and not exists (select 1 from sales s
-                        where s.org_id = p_org_id
-                          and s.entry_id is not null
-                          and (s.entry_id = je.id or s.entry_id = je.reverses_entry_id));
+                        where s.org_id = p_org_id and s.entry_id = je.id);
 
     v_expect := v_float + v_sales - v_returns + v_other;
 
