@@ -789,16 +789,30 @@ class LocalDb {
   /// "where did the 20,000 go" needs to see it, and it is added to nothing,
   /// because moving money between two of your own accounts is not a day's
   /// takings and not a day's spending.
+  ///
+  /// A farm's paid till sale counts as money in ([noteTakings]) — unless the
+  /// server refused it for good: then no money changed hands, until the
+  /// owner sends it again ([requeueRefused]).
   Future<({double moneyIn, double moneyOut})> dayTotals(
     String orgId,
     DateTime day,
   ) async {
     final rows = await entriesForDay(orgId, day);
+    final refused = {
+      for (final r in await _db.query(
+        'outbox',
+        columns: ['client_uuid'],
+        where: 'org_id = ? AND synced_at IS NULL AND refused_at IS NOT NULL',
+        whereArgs: [orgId],
+      ))
+        r['client_uuid'],
+    };
     var moneyIn = 0.0;
     var moneyOut = 0.0;
 
     for (final row in rows) {
       if ((row['reversed'] as int? ?? 0) == 1) continue;
+      if (row['kind'] == 'sale' && refused.contains(row['client_uuid'])) continue;
       final amount = (row['amount'] as num).toDouble();
       switch (row['direction']) {
         case 'in':
@@ -1399,6 +1413,39 @@ class LocalDb {
     );
   }
 
+  /// The money of a farm's paid till sale, for its home's « Reçu ». The till
+  /// sends the sale itself (record_sale or sell_animals, at once or through
+  /// the outbox) and none of it reached `entries`, the one place the home
+  /// adds the day's money from: the home said « Reçu 0 F » after a cash sale.
+  ///
+  /// Shown only, never sent — the sale carries itself. Keyed by the sale's
+  /// client uuid, so a sale noted twice counts once; a sale the server
+  /// refused for good stops counting ([dayTotals]) and goes with the refusal
+  /// once the owner has read it ([dismissRefused]). A credit is not noted:
+  /// nothing was paid.
+  Future<void> noteTakings({
+    required String orgId,
+    required String clientUuid,
+    required double amount,
+    required String method,
+  }) async {
+    if (amount <= 0) return;
+    await _db.insert(
+      'entries',
+      {
+        'client_uuid': clientUuid,
+        'org_id': orgId,
+        'kind': 'sale',
+        'label': 'Vente',
+        'amount': amount,
+        'direction': 'in',
+        'method': method,
+        'occurred_at': DateTime.now().toUtc().toIso8601String(),
+      },
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
   /// The due date of a credit sale (117's set_debt_due), kept to be sent
   /// after the sale it names: the outbox goes oldest first, so the queued
   /// sale reaches the server before its date does. Sent with the generic
@@ -1554,11 +1601,18 @@ class LocalDb {
   }
 
   /// The owner has read it: the refused row goes. Nothing was recorded on
-  /// the server, so nothing else is undone.
+  /// the server, so nothing else is undone — but a farm sale's money noted
+  /// on the phone ([noteTakings]) goes with it: that sale never happened.
   Future<void> dismissRefused(String clientUuid) async {
-    await _db.delete('outbox',
-        where: 'client_uuid = ? AND refused_at IS NOT NULL',
-        whereArgs: [clientUuid]);
+    await _db.transaction((txn) async {
+      final gone = await txn.delete('outbox',
+          where: 'client_uuid = ? AND refused_at IS NOT NULL',
+          whereArgs: [clientUuid]);
+      if (gone > 0) {
+        await txn.delete('entries',
+            where: "client_uuid = ? AND kind = 'sale'", whereArgs: [clientUuid]);
+      }
+    });
   }
 
   /// The owner corrected the stock: the same sale, with its same
