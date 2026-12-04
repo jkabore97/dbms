@@ -23,23 +23,113 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// wants the newest first, and never `ascending: true`: each was meant A→Z.
 ///
 /// Now every `.order(` says its direction, and the lists ask for `.asc`.
+///
+/// Every `.order(` in lib/ is postgrest's (no other class of the app has an
+/// `order` method): the scan reads each call to its closing parenthesis —
+/// over several lines, past nested calls and quotes — whatever names the
+/// column (a single- or double-quoted name, a variable), and asks for
+/// `ascending:` among its arguments.
+List<String> bareOrders(String text) {
+  final bare = <String>[];
+  for (final m in RegExp(r'\.order\s*\(').allMatches(text)) {
+    final lineStart = text.lastIndexOf('\n', m.start) + 1;
+    // A comment that names the call (« see .order('x') ») is not one.
+    if (text.substring(lineStart, m.start).contains('//')) continue;
+    final args = _arguments(text, m.end);
+    if (!RegExp(r'\bascending\s*:').hasMatch(args)) {
+      final line = '\n'.allMatches(text.substring(0, m.start)).length + 1;
+      bare.add('$line  .order(${args.replaceAll(RegExp(r'\s+'), ' ').trim()})');
+    }
+  }
+  return bare;
+}
+
+/// A call's arguments: the text from just after its `(` to the `)` that
+/// closes it, skipping what is inside quotes (a parenthesis in a string),
+/// nested parentheses and comments.
+String _arguments(String text, int from) {
+  var depth = 0;
+  var i = from;
+  while (i < text.length) {
+    final c = text[i];
+    if (text.startsWith('//', i)) {
+      final end = text.indexOf('\n', i);
+      i = end < 0 ? text.length : end;
+      continue;
+    }
+    if (text.startsWith('/*', i)) {
+      final end = text.indexOf('*/', i + 2);
+      i = end < 0 ? text.length : end + 2;
+      continue;
+    }
+    if (c == "'" || c == '"') {
+      final raw = i > 0 && text[i - 1] == 'r';
+      final close = text.startsWith(c * 3, i) ? c * 3 : c;
+      i += close.length;
+      while (i < text.length && !text.startsWith(close, i)) {
+        if (!raw && text[i] == r'\') i++;
+        i++;
+      }
+      i += close.length;
+      continue;
+    }
+    if (c == '(') depth++;
+    if (c == ')') {
+      if (depth == 0) return text.substring(from, i);
+      depth--;
+    }
+    i++;
+  }
+  return text.substring(from);
+}
+
 void main() {
   test('every .order( in the app says which way it sorts', () {
     final bare = <String>[];
+    var calls = 0;
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>()) {
       if (!f.path.endsWith('.dart')) continue;
       final text = f.readAsStringSync();
-      // A call, from `.order(` to its closing parenthesis.
-      for (final m in RegExp(r"\.order\(\s*'[^']*'[^)]*\)").allMatches(text)) {
-        if (!m.group(0)!.contains('ascending:')) {
-          final line = '\n'.allMatches(text.substring(0, m.start)).length + 1;
-          bare.add('${f.path}:$line  ${m.group(0)}');
-        }
-      }
+      calls += RegExp(r'\.order\s*\(').allMatches(text).length;
+      bare.addAll([for (final b in bareOrders(text)) '${f.path}:$b']);
     }
+    expect(calls, greaterThan(20), reason: 'the scan reads the app\'s calls');
     expect(bare, isEmpty,
         reason: 'postgrest-dart sorts descending by default: say ascending: true '
             '(or false) — ${bare.join('\n')}');
+  });
+
+  test('the scan: any column, any line, a direction said or not', () {
+    const code = '''
+      q.order('a');
+      q.order("b");
+      q.order(col);
+      q.order(col, nullsFirst: true);
+      q.order(
+        'd',
+      );
+      q.order(pick(x), referencedTable: 'y');
+      q.order('e', ascending: true);
+      q.order("f", ascending: false);
+      q.order(col, ascending: false).limit(5);
+      q.order(
+        'g',
+        ascending: true,
+      );
+      q.order('h(i)', ascending: true).order('j');
+      q.order(pick(')'), ascending: true);
+      /// The lists say .order('k') with their direction.
+      q.order('l', /* ) */ ascending: true);
+    ''';
+    expect(bareOrders(code), [
+      "1  .order('a')",
+      '2  .order("b")',
+      '3  .order(col)',
+      '4  .order(col, nullsFirst: true)',
+      "5  .order('d',)",
+      "8  .order(pick(x), referencedTable: 'y')",
+      "16  .order('j')",
+    ]);
   });
 
   group('the lists ask for A→Z', () {
