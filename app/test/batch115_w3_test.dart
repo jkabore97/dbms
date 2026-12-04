@@ -424,6 +424,23 @@ void main() {
       expect(find.text('Commande refusée. On a prévenu Fati.'), findsOneWidget);
     });
 
+    testWidgets('an association\'s « Demandes »: no couriers, its own empty line',
+        (tester) async {
+      await _big(tester);
+      await tester.pumpWidget(_app(ShopOrdersScreen(org: _assoc, retail: _Retail())));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Mes livreurs'), findsNothing,
+          reason: 'its services are booked, not carried');
+      expect(find.text('Aucune demande à traiter. Les demandes arrivent depuis votre vitrine.'),
+          findsOneWidget);
+      // A shop keeps its couriers and its words.
+      await tester.pumpWidget(_app(ShopOrdersScreen(org: _shop, retail: _Retail())));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Mes livreurs'), findsOneWidget);
+      expect(find.text('Aucune commande à traiter. Les clients commandent depuis votre vitrine.'),
+          findsOneWidget);
+    });
+
     testWidgets('an association\'s booking: confirm, then the service done',
         (tester) async {
       await _big(tester);
