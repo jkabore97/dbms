@@ -37,10 +37,16 @@ class InvoicesScreen extends StatefulWidget {
     super.key,
     required this.org,
     required this.invoicing,
+    this.onChanged,
   });
 
   final OrgSummary org;
   final InvoicingRepository invoicing;
+
+  /// Told at each read but the first — an invoice made, one opened (paid,
+  /// cancelled) and closed, a pull: Argent's numbers above the list read
+  /// again (« Factures impayées », « Entré »), as the carnet's do.
+  final VoidCallback? onChanged;
 
   @override
   State<InvoicesScreen> createState() => _InvoicesScreenState();
@@ -55,6 +61,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   /// False shows only what is still owed, which is the collections view.
   bool _showAll = true;
 
+  /// The first read is done: the next ones say so ([InvoicesScreen.onChanged]).
+  bool _read = false;
+
   bool get _canWrite => !widget.org.isObserverOnly;
 
   NumberFormat get _money => moneyFormat(widget.org.currency);
@@ -67,6 +76,9 @@ class _InvoicesScreenState extends State<InvoicesScreen> {
   }
 
   Future<void> _load() async {
+    final again = _read;
+    _read = true;
+    if (again) widget.onChanged?.call();
     if (!widget.invoicing.isConfigured) {
       setState(() {
         _loading = false;

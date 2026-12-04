@@ -39,10 +39,17 @@ class CreditBookScreen extends StatefulWidget {
     required this.credit,
     required this.retail,
     this.access = OrgAccess.allEdit,
+    this.onChanged,
   });
 
   /// The owner's dial: at 'view' the carnet is read-only here.
   final OrgAccess access;
+
+  /// Told at each read but the first — a credit, a repayment, a
+  /// customer's page closed, a pull: Argent's numbers above the carnet read
+  /// again. They were read once, and « On me doit » still said what Awa
+  /// owed after she had paid it all.
+  final VoidCallback? onChanged;
 
   final OrgSummary org;
   final CreditRepository credit;
@@ -80,6 +87,9 @@ class _CreditBookScreenState extends State<CreditBookScreen> {
   bool _loading = true;
   String? _error;
 
+  /// The first read is done: the next ones say so ([CreditBookScreen.onChanged]).
+  bool _read = false;
+
   NumberFormat get _money => moneyFormat(widget.org.currency);
   late final _date = DateFormat('d MMM', intlLocale());
 
@@ -90,6 +100,9 @@ class _CreditBookScreenState extends State<CreditBookScreen> {
   }
 
   Future<void> _load() async {
+    final again = _read;
+    _read = true;
+    if (again) widget.onChanged?.call();
     setState(() {
       _loading = true;
       _error = null;

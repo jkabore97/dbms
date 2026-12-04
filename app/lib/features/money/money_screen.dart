@@ -201,7 +201,8 @@ class _MoneyScreenState extends State<MoneyScreen> {
           PlaceSection(
             id: 'factures',
             label: context.tr('Factures'),
-            build: (_) => InvoicesScreen(org: _org, invoicing: widget.invoicing!),
+            build: (_) =>
+                InvoicesScreen(org: _org, invoicing: widget.invoicing!, onChanged: _read),
           ),
         if (_expensesShown)
           PlaceSection(
@@ -223,6 +224,7 @@ class _MoneyScreenState extends State<MoneyScreen> {
               credit: widget.credit!,
               retail: widget.retail!,
               access: widget.access,
+              onChanged: _read,
             ),
           ),
       ],
