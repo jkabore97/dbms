@@ -67,7 +67,10 @@ class _EventsHomeScreenState extends State<EventsHomeScreen> {
         icon: Icons.celebration_outlined,
         selectedIcon: Icons.celebration,
         label: context.tr('Cartes'),
-        onTap: () {},
+        // Back here through the bar (business_frame): the cards read again.
+        onTap: () {
+          if (mounted) setState(() => _tick++);
+        },
         route: '',
         alsoRoutes: const ['evenements'],
       ),

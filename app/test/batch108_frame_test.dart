@@ -467,4 +467,106 @@ void main() {
       expect(match.matches.first.route, isNot(isA<ShellRoute>()), reason: path);
     }
   });
+
+  // Back to the home through the bar, the home reads itself again (4
+  // December, filming the farm's tutorial): two deaths entered in Bandes,
+  // « Accueil » in the bar, and the farm's home still said « 0 Mortalité ».
+  // A home reloads when the place it opened is closed, by waiting on that
+  // push; the bar's way home is `go`, which drops the place without ever
+  // answering the wait. For the farm, the shop and the association.
+  group('back home through the bar', () {
+    testWidgets('the farm: the day read again, the two deaths on it', (tester) async {
+      await _size(tester, 390, 1400);
+      final router = _router(
+          () => FarmHomeScreen(
+              db: db, org: _farm, invoicing: InvoicingRepository(client), retail: _Shop(client)),
+          _farm);
+      await tester.pumpWidget(_app(router));
+      await _settle(tester);
+      // The day's two figures: Mortalité and Aliment sorti, side by side.
+      Finder day(String n) => find.descendant(
+          of: find.ancestor(of: find.text('Aliment sorti'), matching: find.byType(Row)).first,
+          matching: find.text(n));
+      expect(day('0'), findsNWidgets(2));
+
+      await tester.tap(find.text('Bandes'));
+      await _settle(tester);
+      expect(find.text('Page bandes'), findsOneWidget);
+      // What « Mortalité, pesée, vaccination » writes on the phone.
+      await tester.runAsync(() => db.recordFlockEvent(
+          orgId: _farm.id, flockId: 'f1', batchCode: 'Pondeuses A', kind: 'mortality', quantity: 2));
+
+      await tester.tap(find.text('Accueil'));
+      await _settle(tester);
+      expect(router.state.uri.path, '/o/farm-1');
+      expect(day('2'), findsOneWidget, reason: 'the home read its day again');
+    });
+
+    testWidgets('the shop: Vente reads the till again', (tester) async {
+      await _size(tester, 390);
+      final shop = _Counting(client);
+      final router = _router(
+          () => StoreHomeScreen(org: _shop, retail: shop, invoicing: InvoicingRepository(client)),
+          _shop);
+      await tester.pumpWidget(_app(router));
+      await _settle(tester);
+      await tester.tap(find.text('Catalogue'));
+      await _settle(tester);
+      expect(find.text('Page catalogue'), findsOneWidget);
+      final before = shop.sales;
+
+      await tester.tap(find.text('Vente'));
+      await _settle(tester);
+      expect(router.state.uri.path, '/o/org-1');
+      expect(shop.sales, greaterThan(before), reason: 'the home read the sales on the phone again');
+    });
+
+    testWidgets('the association: Accueil reads the day again', (tester) async {
+      await _size(tester, 390, 1400);
+      final shop = _Counting(client);
+      final router = _router(
+          () => ChurchHomeScreen(
+                db: db,
+                orgId: _asso.id,
+                orgName: _asso.name,
+                org: _asso,
+                invoicing: InvoicingRepository(client),
+                retail: shop,
+                onHistory: () {},
+              ),
+          _asso);
+      await tester.pumpWidget(_app(router));
+      await _settle(tester);
+      await tester.tap(find.text('Catalogue'));
+      await _settle(tester);
+      expect(find.text('Page catalogue'), findsOneWidget);
+      final before = shop.orders;
+
+      await tester.tap(find.text('Accueil'));
+      await _settle(tester);
+      expect(router.state.uri.path, '/o/asso-1');
+      expect(shop.orders, greaterThan(before), reason: 'the home read its requests again');
+    });
+  });
+}
+
+/// The shop's repository, counting the home's reads: the sales waiting on
+/// the phone (the shop's home) and the vitrine's requests (the association's).
+class _Counting extends _Shop {
+  _Counting(super.client);
+
+  int sales = 0;
+  int orders = 0;
+
+  @override
+  Future<int> pendingSales(String orgId) async {
+    sales++;
+    return 0;
+  }
+
+  @override
+  Future<int> pendingOrders(String orgId) async {
+    orders++;
+    return 2;
+  }
 }

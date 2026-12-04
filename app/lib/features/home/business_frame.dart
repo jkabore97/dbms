@@ -177,6 +177,16 @@ class _BusinessFrameState extends State<BusinessFrame> {
     }
     if (r.isEmpty) {
       context.go(Routes.org(org.id));
+      // And the home reads itself again. It reloads when the place it
+      // opened is closed, by waiting on that push — and `go` drops the
+      // place without ever answering the wait (go_router answers a push
+      // on pop only), so the home came back with its old figures: the
+      // farm's « 0 Mortalité » after two deaths entered in Bandes
+      // (filming the farm's tutorial, 4 December). Every kind's
+      // « Accueil » is that reload.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _fresh(p).onTap();
+      });
       return;
     }
     if (rest.isEmpty) {
