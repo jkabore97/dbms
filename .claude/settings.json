@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Microsoft_365__get_me",
+      "mcp__Microsoft_365__sharepoint_search",
+      "mcp__Microsoft_365__sharepoint_folder_search",
+      "mcp__Microsoft_365__sharepoint_create_folder",
+      "mcp__Microsoft_365__sharepoint_upload_file",
+      "mcp__Microsoft_365__sharepoint_rename_item"
+    ]
+  }
+}
