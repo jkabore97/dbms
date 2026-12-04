@@ -174,8 +174,12 @@ class _FarmHomeScreenState extends State<FarmHomeScreen>
     final farm = widget.farm;
     if (farm == null) return;
     // The tab rides in the query string, so a link to the goats is a link to
-    // the goats rather than to whichever tab happens to be first.
-    await context.push(Routes.inside(widget.org.id, 'troupeau?onglet=$tab'));
+    // the goats rather than to whichever tab happens to be first — by its
+    // name, as the screen reads it (UrlTabsMixin: « animaux », « cultures »).
+    // It was its number, which the screen does not know: « 3 cultures »
+    // opened the animals (seen filming the farm's tutorials, 4 December).
+    await context.push(Routes.inside(
+        widget.org.id, 'troupeau?onglet=${tab == 1 ? 'cultures' : 'animaux'}'));
     if (mounted) await _refresh();
   }
 
@@ -1011,9 +1015,12 @@ class _FarmShapeCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: onAnimals,
                     icon: const Icon(Icons.pets, size: 18),
-                    label: Text(shape.hasLivestock
-                        ? context.tr('{animals} animaux', {'animals': shape.animals})
-                        : context.tr('Animaux')),
+                    // One is singular: « 1 animal », « 1 culture ».
+                    label: Text(!shape.hasLivestock
+                        ? context.tr('Animaux')
+                        : shape.animals == 1
+                            ? context.tr('1 animal')
+                            : context.tr('{animals} animaux', {'animals': shape.animals})),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -1021,9 +1028,11 @@ class _FarmShapeCard extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: onCrops,
                     icon: const Icon(Icons.grass, size: 18),
-                    label: Text(shape.hasCrops
-                        ? context.tr('{cropCycles} cultures', {'cropCycles': shape.cropCycles})
-                        : context.tr('Cultures')),
+                    label: Text(!shape.hasCrops
+                        ? context.tr('Cultures')
+                        : shape.cropCycles == 1
+                            ? context.tr('1 culture')
+                            : context.tr('{cropCycles} cultures', {'cropCycles': shape.cropCycles})),
                   ),
                 ),
               ],
