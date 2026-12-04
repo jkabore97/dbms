@@ -8385,8 +8385,10 @@ const enStrings = <String, String>{
       '{amount} short',
   'La clôture de caisse arrive avec la prochaine mise à jour du serveur. Vos ventes, elles, sont bien enregistrées.':
       'Closing the till comes with the next server update. Your sales are recorded as usual.',
-  'Comptez les espèces dans la caisse, sans regarder les ventes. Marakaj compare ensuite avec ce qui est attendu : le fonds de caisse, plus les ventes en espèces du jour, moins les retours.':
-      'Count the cash in the till without looking at the sales. Marakaj then compares it with what is expected: the opening float, plus the day’s cash sales, minus returns.',
+  'Comptez les espèces dans la caisse, sans regarder les ventes. Marakaj compare ensuite avec ce qui est attendu : le fonds de caisse, plus les ventes en espèces du jour, moins les retours, avec les autres entrées et sorties d\'espèces (dépenses, remboursements, dépôts).':
+      'Count the cash in the till without looking at the sales. Marakaj then compares it with what is expected: the opening float, plus the day’s cash sales, minus returns, with the other cash coming in and going out (expenses, repayments, deposits).',
+  'Autres entrées et sorties d\'espèces':
+      'Other cash in and out',
   'Espèces comptées dans la caisse':
       'Cash counted in the till',
   'Fonds de caisse du matin (facultatif)':

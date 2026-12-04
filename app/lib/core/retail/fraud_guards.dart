@@ -57,6 +57,7 @@ class TillClosing {
     this.openingFloat = 0,
     this.cashSales = 0,
     this.cashReturns = 0,
+    this.cashOther = 0,
     this.closerName,
     this.note,
     this.closedAt,
@@ -69,6 +70,7 @@ class TillClosing {
         openingFloat: _num(r['opening_float']),
         cashSales: _num(r['cash_sales']),
         cashReturns: _num(r['cash_returns']),
+        cashOther: _num(r['cash_other']),
         expected: _num(r['expected']),
         counted: _num(r['counted']),
         gap: _num(r['gap']),
@@ -83,6 +85,10 @@ class TillClosing {
   final double openingFloat;
   final double cashSales;
   final double cashReturns;
+
+  /// The day's other cash movements (191): expenses, income, transfers and
+  /// repayments in cash — in (+) or out (−). 0 before 191.
+  final double cashOther;
   final double expected;
   final double counted;
 
