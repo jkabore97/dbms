@@ -280,7 +280,7 @@ void main() {
       expect(find.textContaining('sans connexion'), findsOneWidget);
       await save(tester);
       expect(find.byKey(const Key('flow-done')), findsOneWidget);
-      expect(find.text('Vaccin Newcastle : 4 dose reçus'), findsOneWidget);
+      expect(find.text('Vaccin Newcastle : +4 doses en stock'), findsOneWidget);
 
       final rows = await outbox(tester);
       expect(rows, hasLength(1));
@@ -302,7 +302,7 @@ void main() {
             {'item_id': 'i1', 'name': 'Aliment ponte', 'unit': 'sac', 'on_hand': 2},
           ]));
       await openFlow(tester);
-      expect(find.text('Il reste 2 sac'), findsOneWidget);
+      expect(find.text('Il reste 2 sacs'), findsOneWidget);
       await option(tester, 'Aliment ponte');
       await next(tester);
       expect(find.byKey(const Key('farm-unit-sac')), findsNothing,
@@ -348,7 +348,7 @@ void main() {
       await next(tester);
       await next(tester); // no note
       await save(tester);
-      expect(find.text('Aliment : 2 sac donnés'), findsOneWidget);
+      expect(find.text('Aliment : 2 sacs de moins en stock'), findsOneWidget);
 
       final row = (await outbox(tester)).single;
       expect(row['action'], 'move_stock');
@@ -438,6 +438,24 @@ void main() {
       expect(payload(row)['p_note'], 'Chaleur');
       final day = await tester.runAsync(() => db.farmDay('f1', DateTime.now()));
       expect(day!.deaths, 3, reason: 'the home counts it at once');
+    });
+
+    testWidgets('one bird is « 1 oiseau », in the summary and when it is done (was « 1 oiseaux »)',
+        (tester) async {
+      await start(tester, (c) => FarmAnimalFlow.event(c, db: db, org: _org));
+      await tester.runAsync(() => db.cacheFlocks('f1', [
+            {'flock_id': 'fl1', 'batch_code': 'B-2026-01', 'alive': 480},
+          ]));
+      await openFlow(tester);
+      await tester.enterText(find.byKey(const Key('farm-count')), '1');
+      await tester.pump();
+      await next(tester);
+      await tester.tap(find.text('Chaleur'));
+      await tester.pump();
+      await next(tester);
+      expect(find.text('1 oiseau'), findsOneWidget);
+      await save(tester);
+      expect(find.text('Mortalité : 1 oiseau · B-2026-01'), findsOneWidget);
     });
 
     testWidgets('a flock and a herd: which one; the herd is the server\'s and its count is held',
@@ -655,7 +673,7 @@ void main() {
       await tester.enterText(find.byKey(const Key('farm-converted')), '3');
       await tester.pump();
       await next(tester);
-      expect(find.text('+3 sac sur « Oignon »'), findsOneWidget);
+      expect(find.text('+3 sacs sur « Oignon »'), findsOneWidget);
       await save(tester);
       expect(farm.calls['harvest']!['q'], 3);
       expect(farm.calls['harvest']!['unit'], 'sac');

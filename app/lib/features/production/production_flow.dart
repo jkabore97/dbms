@@ -8,6 +8,7 @@ import '../../core/production/production_repository.dart';
 import '../../core/retail/models.dart';
 import '../../core/retail/retail_repository.dart';
 import '../common/step_flow.dart';
+import '../../core/format/units.dart';
 
 /// « Production », one question a screen (115) — for a shop and a farm (an
 /// association has no production tool). What you made → what you used →
@@ -191,8 +192,12 @@ class _ProductionFlowState extends State<ProductionFlow> {
     return _totalCost / made;
   }
 
-  String _unitOf(Product p) =>
-      (p.unit ?? '').trim().isEmpty ? '' : ' ${p.unit!.trim()}';
+  /// « sac », or after a count « 3 sacs » ([count]); empty with no unit.
+  String _unitOf(Product p, [num? count]) {
+    final u = (p.unit ?? '').trim();
+    if (u.isEmpty) return '';
+    return ' ${count == null ? u : context.unit(count, u)}';
+  }
 
   Future<void> _addIngredients() async {
     final open = widget.addIngredients;
@@ -393,7 +398,7 @@ class _ProductionFlowState extends State<ProductionFlow> {
             FlowSummaryRow(
                 _product(e.key)?.name ?? '—',
                 '${_qty.format(_num(e.value) ?? 0)}'
-                '${_product(e.key) == null ? '' : _unitOf(_product(e.key)!)}',
+                '${_product(e.key) == null ? '' : _unitOf(_product(e.key)!, _num(e.value) ?? 0)}',
                 step: 'quantities'),
           FlowSummaryRow(context.tr('Coût total'),
               _money.format(_totalCost)),
@@ -516,7 +521,7 @@ class _ProductionFlowState extends State<ProductionFlow> {
           _IngredientTile(
             product: p,
             picked: _used.containsKey(p.id),
-            stock: '${_qty.format(p.quantity)}${_unitOf(p)}',
+            stock: '${_qty.format(p.quantity)}${_unitOf(p, p.quantity)}',
             onTap: () => _toggle(p),
           ),
           const SizedBox(height: 8),
@@ -578,7 +583,7 @@ class _ProductionFlowState extends State<ProductionFlow> {
             border: const OutlineInputBorder(),
             helperText: p == null
                 ? null
-                : context.tr('En stock : {n}', {'n': '${_qty.format(p.quantity)}${_unitOf(p)}'}),
+                : context.tr('En stock : {n}', {'n': '${_qty.format(p.quantity)}${_unitOf(p, p.quantity)}'}),
           ),
         ),
         if (over)

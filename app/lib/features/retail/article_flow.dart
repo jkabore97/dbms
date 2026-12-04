@@ -16,6 +16,7 @@ import '../farm/farm_flows.dart';
 import 'convert_dialog.dart';
 import 'item_details.dart';
 import 'photo_quota.dart';
+import '../../core/format/units.dart';
 
 /// « Ajouter un article », one entry at a time (115) — for the shop and,
 /// with the same steps, for the farm. One article or many: « Ajouter un
@@ -941,7 +942,7 @@ class _ArticleFlowState extends State<ArticleFlow> {
         else
           FlowSummaryRow(
               existing == null ? context.tr('En stock') : context.tr('Arrivent'),
-              '${stockQty(qty)}${unit.isEmpty ? '' : ' $unit'}',
+              '${stockQty(qty)}${unit.isEmpty ? '' : ' ${context.unit(qty, unit)}'}',
               step: 'quantity'),
         if (existing != null && _counts)
           FlowSummaryRow(context.tr('Stock après'),
