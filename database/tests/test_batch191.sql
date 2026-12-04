@@ -6,8 +6,11 @@
 -- corrected, yesterday's cash expense. The closing expects the change, the
 -- cash sales less the returns, and the other cash movements of the day — the
 -- mobile money, the correction and yesterday left out; the till's own sales
--- and returns counted once. Kept on the closing and returned. Everything in
--- one transaction, rolled back: run twice the same.
+-- and returns counted once. Kept on the closing and returned. Then an expense
+-- entered yesterday whose correction reaches the server today: left out of
+-- both days (a reversal is dated when it is synced, not the day it undoes),
+-- and a till sale's own entry corrected in the books stays out too.
+-- Everything in one transaction, rolled back: run twice the same.
 
 \set ON_ERROR_STOP on
 
@@ -126,7 +129,51 @@ begin
 end $$;
 
 \echo ''
-\echo '--- TEST 2: the door as before ---'
+\echo '--- TEST 2: a correction that reaches the server the next day ---'
+do $$
+declare
+    v_org   uuid := '19100000-0000-0000-0000-000000000001';
+    v_me    uuid := '19119119-0000-0000-0000-000000000001';
+    v_day   date := (now() at time zone 'UTC')::date;
+    v_late  text;
+    v_entry uuid;
+    r       jsonb;
+begin
+    -- Yesterday, 600 F of cash entered by mistake; its « Annuler » reaches
+    -- the server today — reverse_entry dates the reversal now().
+    v_late := pg_temp.val191(format('select record_entry(p_org_id => %L, p_amount => 600, p_direction => ''out'', '
+                                    'p_label => ''Saisie de la veille'', p_recorded_by => %L, p_method => ''cash'', '
+                                    'p_occurred_at => now() - interval ''1 day'')::text', v_org, v_me));
+    if v_late like 'ERR:%' then
+        raise exception 'FAIL: yesterday''s entry was refused: %', v_late;
+    end if;
+    perform reverse_entry(v_late::uuid, v_me, 'Saisie en double');
+    if (select created_at from journal_entries where reverses_entry_id = v_late::uuid)
+       < (v_day::timestamp at time zone 'UTC') then
+        raise exception 'FAIL: the setup is wrong, the correction is not dated today';
+    end if;
+    -- A till sale's own entry corrected in the books: the sale is still the
+    -- till's (146), so neither its entry nor the correction is another movement.
+    select s.entry_id into v_entry from sales s
+     where s.org_id = v_org and s.kind = 'sale' and s.method = 'cash' and s.total = 2000;
+    perform reverse_entry(v_entry, v_me, 'Correction');
+
+    -- Today, the drawer right as in TEST 1: nothing short.
+    r := pg_temp.val191(format('select close_till(%L, %L, 0, 4000, 5000)::text', v_org, v_day))::jsonb;
+    if (r ->> 'cash_other')::numeric <> -3000 or (r ->> 'expected')::numeric <> 4000
+       or (r ->> 'gap')::numeric <> 0 or (r ->> 'cash_sales')::numeric <> 3000 then
+        raise exception 'FAIL: today''s closing moves with yesterday''s correction: %', r;
+    end if;
+    -- Yesterday: its own 300 F only, the mistaken 600 F left out.
+    r := pg_temp.val191(format('select close_till(%L, %L, 0, 0)::text', v_org, v_day - 1))::jsonb;
+    if (r ->> 'cash_other')::numeric <> -300 or (r ->> 'expected')::numeric <> -300 then
+        raise exception 'FAIL: yesterday''s closing reads %', r;
+    end if;
+    raise notice 'PASS: an entry corrected the next day is out of both days; a till sale''s corrected entry stays out';
+end $$;
+
+\echo ''
+\echo '--- TEST 3: the door as before ---'
 do $$
 begin
     if not (select prosecdef from pg_proc where proname = 'close_till') then
