@@ -551,6 +551,23 @@
   }
   function editables() { return Array.prototype.slice.call(document.querySelectorAll('[data-edit]')); }
 
+  // ------------------------------------------------------------- footer
+  // Each design's footer is its own sample (« Inès & Thomas · 5 juin 2027 »),
+  // and it stayed on every card made from it: the guests of another wedding
+  // read another couple's names and day. On a card of the site, the event's
+  // own name and day; the organiser's own words for it, once written, are put
+  // down over these further on, as any text of the card (t:x-…). A design's
+  // sample page keeps its own.
+  function footFor(server) {
+    if (!server || server.demo || !server.title) return null;
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(server.date || ''));
+    var months = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+    var day = m ? (+m[3] === 1 ? '1er' : String(+m[3])) + ' ' + months[+m[2] - 1] + ' ' + m[1] : '';
+    return [String(server.title).replace(/\s+/g, ' ').trim(), day, 'Carte créée avec Marakaj'].filter(Boolean).join(' · ');
+  }
+  var footWords = footFor(SERVER), footEl = document.querySelector('.foot');
+  if (footWords && footEl) footEl.textContent = footWords;
+
   // ------------------------------------------------- what the draft says
   if (draft.type) applyPreset(draft.type, true);
   markAll();
