@@ -62,7 +62,9 @@ class _BlockedCustomersScreenState extends State<BlockedCustomersScreen> {
 
   Future<void> _unblock(BlockedCustomer c) async {
     final messenger = ScaffoldMessenger.of(context);
-    final done = context.tr('{name} peut de nouveau commander chez vous.', {'name': _name(c)});
+    final done = _asked
+        ? context.tr('{name} peut de nouveau vous faire une demande.', {'name': _name(c)})
+        : context.tr('{name} peut de nouveau commander chez vous.', {'name': _name(c)});
     setState(() => _busy = c.customerId);
     try {
       await widget.guards.unblockCustomer(widget.org.id, c.customerId);
@@ -75,22 +77,31 @@ class _BlockedCustomersScreenState extends State<BlockedCustomersScreen> {
     }
   }
 
-  String _name(BlockedCustomer c) => c.name.isEmpty ? context.tr('Client') : c.name;
+  String _name(BlockedCustomer c) =>
+      c.name.isEmpty ? (_asked ? context.tr('Sans nom') : context.tr('Client')) : c.name;
+
+  /// An association: the people who ask for its services, not its clients.
+  bool get _asked => widget.org.isAssociation;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final date = DateFormat('d MMM y', context.trLocale);
     return Scaffold(
-      appBar: AppBar(title: AppBarTitle(context.tr('Clients bloqués')), actions: [bellRoom]),
+      appBar: AppBar(
+          title: AppBarTitle(_asked ? context.tr('Personnes bloquées') : context.tr('Clients bloqués')),
+          actions: [bellRoom]),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
               children: [
                 Text(
-                  context.tr(
-                      'Un client bloqué ne peut plus commander chez vous. Il n\'est pas prévenu : votre vitrine lui dit seulement qu\'elle ne prend pas sa commande pour le moment.'),
+                  _asked
+                      ? context.tr(
+                          'Une personne bloquée ne peut plus vous faire de demande. Elle n\'est pas prévenue : votre vitrine lui dit seulement qu\'elle ne prend pas sa demande pour le moment.')
+                      : context.tr(
+                          'Un client bloqué ne peut plus commander chez vous. Il n\'est pas prévenu : votre vitrine lui dit seulement qu\'elle ne prend pas sa commande pour le moment.'),
                   style: theme.textTheme.bodyMedium
                       ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
                 ),
@@ -107,7 +118,9 @@ class _BlockedCustomersScreenState extends State<BlockedCustomersScreen> {
                   ),
                 ] else if (_rows.isEmpty)
                   Text(
-                    context.tr('Aucun client bloqué. « Bloquer ce client » est dans le menu ⋮ d\'une commande.'),
+                    _asked
+                        ? context.tr('Personne n\'est bloqué. « Bloquer cette personne » est dans le menu ⋮ d\'une demande.')
+                        : context.tr('Aucun client bloqué. « Bloquer ce client » est dans le menu ⋮ d\'une commande.'),
                     key: const Key('blocked-empty'),
                   )
                 else
