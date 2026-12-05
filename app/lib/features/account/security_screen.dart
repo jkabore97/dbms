@@ -591,9 +591,9 @@ class _ChangeCodeDialogState extends State<_ChangeCodeDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _field(_current, 'Code actuel'),
-          _field(_next, 'Nouveau code'),
-          _field(_again, 'Nouveau code, encore'),
+          _field(_current, context.tr('Code actuel')),
+          _field(_next, context.tr('Nouveau code')),
+          _field(_again, context.tr('Nouveau code, encore')),
           if (_error != null)
             Text(
               _error!,
