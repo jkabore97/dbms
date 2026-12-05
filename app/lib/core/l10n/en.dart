@@ -6653,6 +6653,10 @@ const enStrings = <String, String>{
       'An order of “{name}” is on its way or already paid online: deliver or refund it, then delete your account.',
   'Marakaj doit encore verser à « {name} » l\'argent d\'une commande payée par Wave (versement en attente ou en échec) : attendez qu\'il arrive, ou écrivez à l\'aide Marakaj, puis supprimez votre compte.':
       'Marakaj still owes “{name}” the money of an order paid by Wave (payout pending or failed): wait for it to arrive, or write to Marakaj\'s help, then delete your account.',
+  // 192: a card of the business would refuse its own deletion (the plan's
+  // 'event_tickets').
+  'Une carte de « {name} » a des billets payés non remboursés ou un paiement indiqué sans réponse : dans ses « Demandes de billets », touchez « Rembourser », « Payé » ou « Refuser » pour chaque demande, puis supprimez votre compte.':
+      'A card of “{name}” has paid tickets not refunded or a payment given with no answer: in its “Ticket requests”, tap “Refund”, “Paid” or “Refuse” for each request, then delete your account.',
   'Par sécurité, reconnectez-vous avant de supprimer votre compte : la connexion doit dater de moins de 10 minutes.':
       'For your safety, sign in again before deleting your account: the sign-in must be less than 10 minutes old.',
   'Nous n\'avons pas pu arrêter l\'abonnement de « {name} » : rien n\'a été supprimé. Réessayez dans un moment ou écrivez à l\'aide.':
@@ -8907,6 +8911,9 @@ const enStrings = <String, String>{
       'Delete this card?',
   'Son adresse ne mènera plus nulle part, et les réponses des invités seront effacées.':
       'Its address will lead nowhere, and the guests’ answers will be erased.',
+  // 192: a card that sold tickets takes them with it.
+  'Les demandes de billets, les billets et leur journal seront effacés aussi ; l’argent reste dans vos comptes.':
+      'The ticket requests, the tickets and their journal will be erased too; the money stays in your books.',
   'Cette carte n’existe plus.':
       'This card no longer exists.',
   'Le lien à envoyer aux invités : la carte est publiée.':
@@ -9391,10 +9398,13 @@ const enStrings = <String, String>{
       'Refunded: tickets cancelled.',
   'Rembourser':
       'Refund',
-  // 192's refusal, said by the server when a card with paid tickets not
-  // refunded is deleted.
+  // 192's refusals, said by the server when a card is deleted while
+  // something on it is still owed: paid tickets not refunded, or a payment
+  // a buyer gave that nobody has answered (said here through describeError).
   'Des billets payés ne sont pas remboursés : dans « Demandes de billets », touchez « Rembourser » pour chacun, puis supprimez la carte.':
       'Some paid tickets are not refunded: in “Ticket requests”, tap “Refund” for each, then delete the card.',
+  'Des acheteurs ont indiqué un paiement que vous n\'avez ni validé ni refusé : dans « Demandes de billets », touchez « Payé » ou « Refuser » pour chaque demande, puis supprimez la carte.':
+      'Some buyers gave a payment you have neither confirmed nor refused: in “Ticket requests”, tap “Paid” or “Refuse” for each request, then delete the card.',
   'Contrôle':
       'Door check',
   'Lecture':
