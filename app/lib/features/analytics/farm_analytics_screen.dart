@@ -11,6 +11,7 @@ import 'charts.dart';
 import 'widgets.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
 import '../../core/notify/bell_room.dart';
+import '../../core/format/units.dart';
 
 /// A farm's analyses (101), drawn like the shop's: what came in and went
 /// out, this month against the last; what sold best and worst; where the
@@ -330,7 +331,7 @@ class _FarmAnalyticsScreenState extends State<FarmAnalyticsScreen> {
                     child: Text(f.name,
                         style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),
-                  Text('${stockQty(f.month)} ${f.unit}',
+                  Text('${stockQty(f.month)} ${context.unit(f.month, f.unit)}',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(width: 8),
                   _Trend(now: f.month, before: f.lastMonth, upIsGood: false),

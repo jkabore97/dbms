@@ -13,6 +13,7 @@ import 'farm_flows.dart';
 import '../common/attention_banner.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
 import '../../core/notify/bell_room.dart';
+import '../../core/format/units.dart';
 
 /// What is in the store, and what is about to run out.
 ///
@@ -207,7 +208,7 @@ class _StockScreenState extends State<StockScreen> {
                       chipSoft: i.onHand > 0,
                       detail: context.tr('Reste {q} {unit} (seuil {low})', {
                         'q': i.quantityLabel,
-                        'unit': i.unit,
+                        'unit': context.unit(i.onHand, i.unit),
                         'low': trimQuantity(i.reorderLevel ?? 0),
                       }),
                       actionLabel: _canWrite ? context.tr('Ajouter du stock') : null,
@@ -283,7 +284,7 @@ class _ItemTile extends StatelessWidget {
         [
           if (item.reorderLevel != null)
             context.tr('seuil {n} {unit}',
-                {'n': trimQuantity(item.reorderLevel!), 'unit': item.unit})
+                {'n': trimQuantity(item.reorderLevel!), 'unit': context.unit(item.reorderLevel!, item.unit)})
           else
             context.tr('aucun seuil'),
           if (item.lastMovement != null)

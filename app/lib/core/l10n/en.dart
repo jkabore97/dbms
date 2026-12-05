@@ -4331,7 +4331,7 @@ const enStrings = <String, String>{
   'Pas encore connu': 'Not known yet',
   'Total payé': 'Total paid',
   'Rangé dans': 'Filed under',
-  '{item} : {q} {unit} reçus': '{item}: {q} {unit} received',
+  '{item} : +{q} {unit} en stock': '{item}: +{q} {unit} in stock',
   'Une autre réception': 'Another delivery',
   'Abîmé': 'Damaged',
   'Mouillé': 'Wet',
@@ -4349,7 +4349,7 @@ const enStrings = <String, String>{
   'Une note ?': 'A note?',
   'Pour': 'For',
   'Perte enregistrée : {item}, {q} {unit}': 'Loss recorded: {item}, {q} {unit}',
-  '{item} : {q} {unit} donnés': '{item}: {q} {unit} given',
+  '{item} : {q} {unit} de moins en stock': '{item}: {q} {unit} taken from stock',
   'Une autre perte': 'Another loss',
   'Une autre consommation': 'Another feeding',
   'Poules pondeuses': 'Laying hens',
@@ -4401,6 +4401,8 @@ const enStrings = <String, String>{
   'Vaccination': 'Vaccination',
   'Vendus vivants': 'Sold alive',
   'Traitement': 'Treatment',
+  'gramme': 'gram',
+  'oiseau': 'bird',
   'grammes': 'grams',
   'doses': 'doses',
   'oiseaux': 'birds',
@@ -4485,7 +4487,7 @@ const enStrings = <String, String>{
   'Où': 'Where',
   'Nouvel article « {name} », hors vitrine': 'New item “{name}”, off the shop window',
   '+{q} {unit} sur « {name} »': '+{q} {unit} on “{name}”',
-  '{crop} : {q} {unit} récoltés': '{crop}: {q} {unit} harvested',
+  'Récolte : {crop}, {q} {unit}': 'Harvest: {crop}, {q} {unit}',
   'Le stock de « À vendre » n\'a pas changé : mettez-le à jour dans À vendre.': 'The “For sale” stock did not change: update it in For sale.',
   'Le stock ne change pas.': 'The stock does not change.',
   'Ajoutés à « {name} » dans À vendre. Mettez-lui un prix pour la vendre.': 'Added to “{name}” in For sale. Give it a price to sell it.',
@@ -5318,12 +5320,12 @@ const enStrings = <String, String>{
       'Goats, cattle, guinea fowl — anything that is not a poultry batch tracked separately.',
   'semé le {date}':
       'sown on {date}',
-  '{n} {unit} récoltés':
-      '{n} {unit} harvested',
-  '{n} {unit} récoltés sur {expected} attendus':
-      '{n} {unit} harvested of {expected} expected',
-  '{n} {unit} attendus':
-      '{n} {unit} expected',
+  'Récolte : {n} {unit}':
+      'Harvested: {n} {unit}',
+  'Récolte : {n} {unit} sur {expected}':
+      'Harvested: {n} {unit} of {expected}',
+  'Récolte attendue : {n} {unit}':
+      'Expected harvest: {n} {unit}',
   'À récolter depuis {n} jours':
       'Due for harvest for {n} days',
   'À récolter depuis 1 jour':

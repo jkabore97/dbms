@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../auth/models.dart';
+import '../format/units.dart';
 
 /// The device's own database. This is the source of truth while Ignace is out
 /// at the farm with no signal, and while Israel is counting an offering in a
@@ -898,7 +899,7 @@ class LocalDb {
           'client_uuid': clientUuid,
           'org_id': orgId,
           'kind': 'expense',
-          'label': '$name — ${_trim(quantity)} $unit',
+          'label': '$name — ${_trim(quantity)} ${unitFor(quantity, unit)}',
           'category': category,
           'amount': total,
           'direction': 'out',
