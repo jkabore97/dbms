@@ -583,7 +583,8 @@ void main() {
       expect(find.text('Vend et enregistre au quotidien'), findsOneWidget);
       await _next(tester);
       // The employee tier's dial, as the owner set it.
-      expect(find.text('Ce que Aïcha Sawadogo verra'), findsOneWidget);
+      expect(find.text('Ce qu\'Aïcha Sawadogo verra'), findsOneWidget,
+          reason: '« que » elided before a vowel, with the phrase\'s own (straight) apostrophe');
       expect(find.byKey(const Key('team-sees')), findsOneWidget);
       expect(find.text('Caché'), findsOneWidget);
       await tester.tap(find.byKey(const Key('flow-option-summary')));
