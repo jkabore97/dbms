@@ -80,7 +80,7 @@ class TontineRepository {
         .select('id, name, amount, period, current_round')
         .eq('org_id', orgId)
         .eq('is_active', true)
-        .order('created_at');
+        .order('created_at', ascending: true);
     return (rows as List)
         .map((r) => TontineSummary.fromRow(Map<String, dynamic>.from(r as Map)))
         .toList();

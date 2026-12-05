@@ -229,7 +229,7 @@ class AdminRepository {
           .from('org_currency_rates')
           .select('currency, rate')
           .eq('org_id', orgId)
-          .order('currency');
+          .order('currency', ascending: true);
       return (rows as List)
           .map((r) => CurrencyRate.fromRow(Map<String, dynamic>.from(r as Map)))
           .toList();
@@ -272,7 +272,7 @@ class AdminRepository {
         .from('entities')
         .select('id, org_id, name, kind, departments(id, entity_id, name)')
         .eq('org_id', orgId)
-        .order('name');
+        .order('name', ascending: true);
     return (rows as List)
         .map((r) => Entity.fromRow(Map<String, dynamic>.from(r as Map)))
         .toList();
