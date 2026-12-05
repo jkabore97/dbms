@@ -13,6 +13,7 @@ import '../../core/nav/router.dart';
 import '../../core/storefront/storefront_repository.dart';
 import '../storefront/shop_style.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
+import '../../core/format/decimal.dart';
 
 /// One course, on a map: where I am, where the shop is, where the door is.
 ///
@@ -334,16 +335,17 @@ class _Panel extends StatelessWidget {
   final Future<void> Function(String url) onOpen;
   final Future<void> Function(String status, String failed) onMark;
 
-  String? _from(double? lat, double? lng) {
+  String? _from(BuildContext context, double? lat, double? lng) {
     if (me == null || lat == null || lng == null) return null;
-    return distanceLabel(distanceKm(me!.latitude, me!.longitude, lat, lng));
+    return distanceLabel(distanceKm(me!.latitude, me!.longitude, lat, lng),
+        language: context.trLanguage);
   }
 
   @override
   Widget build(BuildContext context) {
     final money = moneyFormat(job.currency);
-    final toShop = _from(job.shopLat, job.shopLng);
-    final toDoor = _from(job.dropLat, job.dropLng);
+    final toShop = _from(context, job.shopLat, job.shopLng);
+    final toDoor = _from(context, job.dropLat, job.dropLng);
     final atShop = job.status == 'ready';
     final phone = (job.phone ?? '').trim();
 
@@ -380,7 +382,7 @@ class _Panel extends StatelessWidget {
                   job.deliveryFee == null
                       ? context.tr('Course : prix à convenir')
                       : 'Course : ${money.format(job.deliveryFee!)}'
-                          '${job.distanceKm == null ? '' : ' · ${job.distanceKm!.toStringAsFixed(1)} km'}',
+                          '${job.distanceKm == null ? '' : ' · ${context.fixed(job.distanceKm!, 1)} km'}',
                   style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,

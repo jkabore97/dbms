@@ -423,8 +423,7 @@ class _MapCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final line = [
       if ((entry.address ?? '').trim().isNotEmpty) entry.address!.trim(),
-      if (distanceLabel(entry.distanceKm) != null)
-        distanceLabel(entry.distanceKm)!,
+      ?distanceLabel(entry.distanceKm, language: context.trLanguage),
     ].join(' · ');
     final goods = previews.map((p) => p.name).join(' · ');
     return Material(

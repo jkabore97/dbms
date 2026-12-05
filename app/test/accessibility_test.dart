@@ -154,7 +154,7 @@ void main() {
       expectReads(
         tester.getSemantics(find.bySemanticsLabel(RegExp('^Boutique Awa'))),
         button: true,
-        label: 'Boutique Awa, Boutique, Rood Woko, à 1.2 km',
+        label: 'Boutique Awa, Boutique, Rood Woko, à 1,2 km',
         hint: 'Ouvrir la vitrine',
       );
       expectReads(
@@ -187,7 +187,7 @@ void main() {
       expectReads(
         tester.getSemantics(find.bySemanticsLabel(RegExp('^Savon noir'))),
         button: true,
-        label: 'Savon noir, ${f(500)}, épuisé, chez Boutique Binta, à 2.4 km',
+        label: 'Savon noir, ${f(500)}, épuisé, chez Boutique Binta, à 2,4 km',
         hint: 'Ouvrir la vitrine',
       );
       handle.dispose();
