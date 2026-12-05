@@ -5392,6 +5392,12 @@ const enStrings = <String, String>{
       'The database is not up to date. Apply the missing migrations.',
   'La base de données n\'est pas à jour : {name} est introuvable. Appliquez les migrations manquantes.':
       'The database is not up to date: {name} cannot be found. Apply the missing migrations.',
+  // The refusals core/errors.dart says itself (errors_english_test checks
+  // each one has its English): they showed in French in the English app.
+  'Impossible : cet élément est utilisé ailleurs.': 'This can\'t be done: something else still uses it.',
+  'Vous n\'avez pas le droit de faire cela dans cette entreprise.': 'You are not allowed to do that in this business.',
+  'L\'opération n\'a pas pu être effectuée.': 'That could not be done.',
+  'Confirmez votre adresse e-mail avant de vous connecter.': 'Confirm your email address before signing in.',
   'Cet enregistrement existe déjà.':
       'This record already exists.',
   'Cette adresse n\'a pas encore de compte. Choisissez « Créer un compte ».':
