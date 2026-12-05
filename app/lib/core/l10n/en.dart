@@ -20,8 +20,6 @@ const enStrings = <String, String>{
       '1 taken',
   '1 place':
       '1 place',
-  '1 jour':
-      '1 day',
   '1 déjà prise. Vide : illimité.':
       '1 already taken. Empty: unlimited.',
   'Votre connexion à Marakaj a expiré. Reconnectez-vous pour confirmer votre présence : vous reviendrez sur cette page.':
@@ -5780,6 +5778,8 @@ const enStrings = <String, String>{
       'Warn below this number',
   '{n} jours':
       '{n} days',
+  '1 jour':
+      '1 day',
   'arrivée {date}':
       'arrived {date}',
   '{n} œufs':
