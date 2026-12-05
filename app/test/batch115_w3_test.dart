@@ -165,8 +165,8 @@ const _farm = OrgSummary(
 const _assoc = OrgSummary(
     id: 'org3', name: 'Entraide', profile: 'association', roles: ['owner'], currency: 'XOF');
 
-Widget _app(Widget home) => MaterialApp(
-      locale: const Locale('fr'),
+Widget _app(Widget home, {String lang = 'fr'}) => MaterialApp(
+      locale: Locale(lang),
       localizationsDelegates: Strings.localizationsDelegates,
       supportedLocales: Strings.supportedLocales,
       home: home,
@@ -367,6 +367,32 @@ void main() {
       expect(retail.paid, ['o1:true']);
       expect(find.textContaining('ne la passez pas à la caisse'), findsOneWidget);
       expect(find.byKey(const Key('order-next-stage')), findsNothing);
+    });
+
+    testWidgets('« Prête »: the words name the button that is under them, in both languages',
+        (tester) async {
+      for (final (lang, line, button) in [
+        ('fr', 'Quand Fati vient la chercher, touchez « Remettre au client ».', 'Remettre au client'),
+        ('en', 'When Fati comes for it, tap “Hand to the customer”.', 'Hand to the customer'),
+      ]) {
+        await _big(tester);
+        final retail = _Retail(orders: [_order('accepted')]);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_app(ShopOrdersScreen(org: _shop, retail: retail), lang: lang));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('order-walk-o1')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('order-pack-0')));
+        await tester.tap(find.byKey(const Key('order-pack-1')));
+        await tester.pump();
+        await _next(tester);
+        await tester.tap(find.byKey(const Key('flow-save')));
+        await tester.pumpAndSettle();
+        // It said « touchez « Remise au client » » over a « Remettre au client ».
+        expect(find.text(line), findsOneWidget, reason: lang);
+        expect(find.descendant(of: find.byKey(const Key('order-next-stage')), matching: find.text(button)),
+            findsOneWidget, reason: lang);
+      }
     });
 
     testWidgets('a refusal carries its reason', (tester) async {
