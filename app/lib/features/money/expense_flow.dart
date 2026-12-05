@@ -434,7 +434,7 @@ class _ExpenseFlowState extends State<ExpenseFlow> {
         if (_memo.text.trim().isNotEmpty)
           FlowSummaryRow(context.tr('Note'), _memo.text.trim(), step: 'memo'),
         if (_photos)
-          FlowSummaryRow(context.tr('Reçu'),
+          FlowSummaryRow(context.tr('Reçu|document'),
               _photo == null ? context.tr('Pas de photo') : context.tr('Photo jointe'),
               step: 'photo'),
       ], footer: Row(

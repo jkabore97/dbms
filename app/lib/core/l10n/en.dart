@@ -4302,6 +4302,7 @@ const enStrings = <String, String>{
   'Rechercher un produit…': 'Search for a product…',
   'Reste : {n}': 'Left: {n}',
   'Reçu copié.': 'Receipt copied.',
+  'Reçu|document': 'Receipt',
   'Son nom va sur le reçu (et dans le carnet pour un crédit).': 'Their name goes on the receipt (and in the credit book for a credit).',
   'Total : {total}': 'Total: {total}',
   'Un client que je connais': 'A customer I know',

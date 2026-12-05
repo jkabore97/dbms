@@ -50,11 +50,28 @@ String translate(String language, String fr, [Map<String, Object?> args = const 
   // A sentence the server wrote before 147 (« Mara Pro complet », « Cadeau
   // de Mara ») is read as its new self, in both languages.
   final key = enStrings.containsKey(fr) ? fr : oldNameText(fr);
-  var s = language == 'en' ? (enStrings[key] ?? key) : key;
+  // « Reçu|document »: one French word with two meanings in English (a
+  // receipt; money received, « Reçu » alone). What follows the bar says
+  // which, for the English map, and is never shown. Only a phrase of the
+  // map carries a meaning: any other text that comes through here — an
+  // article (« Riz | sac de 25 kg »), an account's name, a server's
+  // refusal, a journal line — is shown whole, its bar with it.
+  final english = enStrings[key];
+  var s = english == null
+      ? key
+      : language == 'en'
+          ? english
+          : _beforeBar(key);
   for (final e in args.entries) {
     s = s.replaceAll('{${e.key}}', '${e.value}');
   }
   return s;
+}
+
+/// A phrase of the map's French, without the meaning after its bar.
+String _beforeBar(String key) {
+  final bar = key.indexOf('|');
+  return bar > 0 ? key.substring(0, bar) : key;
 }
 
 /// The product was « Mara » until it became « Marakaj ». A sentence written
