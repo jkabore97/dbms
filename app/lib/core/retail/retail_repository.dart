@@ -532,6 +532,18 @@ class RetailRepository {
     _onQueued?.call();
   }
 
+  /// A farm's paid sale, sent or kept: its money on the phone, for the
+  /// home's « Reçu » ([LocalDb.noteTakings]). Nothing without a phone.
+  Future<void> noteTakings({
+    required String orgId,
+    required String clientUuid,
+    required double amount,
+    required String method,
+  }) async {
+    await _outbox?.noteTakings(
+        orgId: orgId, clientUuid: clientUuid, amount: amount, method: method);
+  }
+
   // ----------------------------------------------------------------
   // A farm's animals at the till (150). One sale, one count: the sale and
   // the group's « sold » go together, on the server, in one transaction.
