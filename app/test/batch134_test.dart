@@ -120,7 +120,7 @@ class _Shelf extends RetailRepository {
 
 class _Bills extends InvoicingRepository {
   _Bills([this.invoices = const []]) : super(null);
-  final List<InvoiceSummary> invoices;
+  List<InvoiceSummary> invoices;
   @override
   bool get isConfigured => true;
   @override
@@ -129,6 +129,18 @@ class _Bills extends InvoicingRepository {
   @override
   Future<BillingDetails> billingDetails(String orgId) async => const BillingDetails();
 }
+
+InvoiceSummary _unpaidInvoice(String id) => InvoiceSummary(
+      id: id,
+      number: 'F-$id',
+      customerName: 'Adama',
+      issuedOn: DateTime(2026, 12, 1),
+      total: 10000,
+      paid: 0,
+      outstanding: 10000,
+      cancelled: false,
+      daysOverdue: 0,
+    );
 
 class _Books extends AccountingRepository {
   _Books() : super(null);
@@ -147,13 +159,25 @@ class _Books extends AccountingRepository {
 
 class _Carnet extends CreditRepository {
   _Carnet() : super(null);
+
+  /// What Awa owes; a repayment takes it down, as the server would.
+  double owed = 35000;
   @override
   bool get isConfigured => true;
   @override
   Future<List<DebtorRow>> debtors(String orgId) async =>
-      const [DebtorRow(customerId: 'c1', name: 'Awa', totalOwed: 35000)];
+      [if (owed > 0) DebtorRow(customerId: 'c1', name: 'Awa', totalOwed: owed)];
   @override
   Future<List<DebtDate>> dueDates(String orgId) async => const [];
+  @override
+  Future<double> repay({
+    required String orgId,
+    required String customerId,
+    required double amount,
+    String method = 'cash',
+    String? clientUuid,
+  }) async =>
+      owed -= amount;
 }
 
 /// The server as the session reads it: these locks on Le Chemin.
@@ -597,17 +621,67 @@ void main() {
       return s;
     }
 
-    Widget money(SessionController s, {String? part}) => scoped(
+    Widget money(SessionController s, {String? part, _Carnet? carnet, _Bills? bills}) => scoped(
         s,
         _app(MoneyScreen(
           org: _shop,
-          invoicing: _Bills(),
-          credit: _Carnet(),
+          invoicing: bills ?? _Bills(),
+          credit: carnet ?? _Carnet(),
           retail: _Shelf(),
           accounting: _Books(),
           db: db,
           initialPart: part,
         )));
+
+    String tile(WidgetTester tester, String key) => [
+          for (final t in tester.widgetList<Text>(find.descendant(
+              of: find.byKey(Key(key)), matching: find.byType(Text))))
+            t.data ?? '',
+        ].join(' · ');
+
+    testWidgets('a repayment in Crédit: « On me doit » above reads again', (tester) async {
+      await _phone(tester);
+      final s = await withLocks(tester, const {});
+      final carnet = _Carnet();
+      await tester.pumpWidget(money(s, part: 'credit', carnet: carnet));
+      await _settle(tester);
+      expect(tile(tester, 'money-owed'), matches(RegExp(r'On me doit · 35\s000')));
+
+      await tester.tap(find.byKey(const Key('credit-repay')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('repay-customer-c1')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('flow-next')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('repay-all')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('flow-next')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('flow-save')));
+      await _settle(tester);
+      await tester.tap(find.byKey(const Key('flow-finish')));
+      await _settle(tester);
+
+      expect(carnet.owed, 0);
+      expect(tile(tester, 'money-owed'), matches(RegExp(r'On me doit · 0\s')),
+          reason: 'it still said 35 000 after Awa had paid it all');
+      s.dispose();
+    });
+
+    testWidgets('an invoice list read again (a pull): « Factures impayées » too', (tester) async {
+      await _phone(tester);
+      final s = await withLocks(tester, const {});
+      final bills = _Bills([_unpaidInvoice('i1')]);
+      await tester.pumpWidget(money(s, part: 'factures', bills: bills));
+      await _settle(tester);
+      expect(tile(tester, 'money-unpaid'), 'Factures impayées · 1');
+
+      bills.invoices = [_unpaidInvoice('i1'), _unpaidInvoice('i2')];
+      await tester.fling(find.byType(ListView).last, const Offset(0, 400), 1500);
+      await _settle(tester);
+      expect(tile(tester, 'money-unpaid'), 'Factures impayées · 2');
+      s.dispose();
+    });
 
     testWidgets('open: the numbers, then Factures', (tester) async {
       await _phone(tester);
