@@ -309,7 +309,7 @@ void main() {
       ]);
       expect(retail.prices, {'g': 300.0});
       expect(find.byKey(const Key('flow-done')), findsOneWidget);
-      expect(find.text('20 × Gâteau fabriqués'), findsOneWidget);
+      expect(find.text('Production enregistrée : 20 × Gâteau'), findsOneWidget);
     });
   });
 

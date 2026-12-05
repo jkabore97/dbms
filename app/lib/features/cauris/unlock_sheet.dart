@@ -132,8 +132,9 @@ class UnlockSheet extends StatefulWidget {
   /// « Disponible avec vos cauris dans 23 jours », and the day: the wait a
   /// new business has before cauris open a tool (085), never a silent grey
   /// button (108).
-  static String waitWords(BuildContext context, int days) =>
-      context.tr('Disponible avec vos cauris dans {n} jours', {'n': days});
+  static String waitWords(BuildContext context, int days) => days == 1
+      ? context.tr('Disponible avec vos cauris dans 1 jour')
+      : context.tr('Disponible avec vos cauris dans {n} jours', {'n': days});
 
   static String waitDay(BuildContext context, int days) => context.tr('Le {date}.', {
         'date': DateFormat('d MMMM y', context.trLanguage == 'en' ? 'en' : 'fr_FR')
@@ -320,7 +321,9 @@ class _UnlockSheetState extends State<UnlockSheet> {
                   // itself (108).
                   label: Text(
                       waits != null
-                          ? context.tr('Disponible dans {n} jours', {'n': waits})
+                          ? (waits == 1
+                              ? context.tr('Disponible dans 1 jour')
+                              : context.tr('Disponible dans {n} jours', {'n': waits}))
                           : _reading
                               ? context.tr('Vos cauris…')
                               : _missing > 0

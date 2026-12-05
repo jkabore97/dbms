@@ -412,7 +412,9 @@ class _ProductionFlowState extends State<ProductionFlow> {
       ),
       onSave: _save,
       done: (_) => FlowDone(
-        message: context.tr('{qty} × {name} fabriqués', {
+        // « Production » agrees with its word whatever was made, and however
+        // much (« 1 × Savon fabriqués » was said).
+        message: context.tr('Production enregistrée : {qty} × {name}', {
           'qty': _qty.format(_num(_made) ?? 0),
           'name': _name.text.trim(),
         }),

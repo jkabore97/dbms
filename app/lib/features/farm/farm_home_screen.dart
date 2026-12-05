@@ -999,12 +999,17 @@ class _FarmShapeCard extends StatelessWidget {
               shape.isEmpty
                   ? context.tr('Enregistrez vos animaux et vos parcelles.')
                   : [
-                      if (shape.hasLivestock)
-                        context.tr('{animals} animaux en {herds} groupe(s)', {'animals': shape.animals, 'herds': shape.herds}),
+                      // Each count with its own word, one in the singular as on the
+                      // buttons below: « 1 animal en 1 groupe · 1 culture en cours ».
+                      if (shape.hasLivestock) livestockLine(context, shape.animals, shape.herds),
                       if (shape.hasCrops)
-                        context.tr('{n} culture(s) en cours', {'n': shape.cropCycles}),
+                        shape.cropCycles == 1
+                            ? context.tr('1 culture en cours')
+                            : context.tr('{n} cultures en cours', {'n': shape.cropCycles}),
                       if (shape.harvestWeek > 0)
-                        context.tr('{n} kg récoltés cette semaine', {'n': shape.harvestWeek.toStringAsFixed(0)}),
+                        shape.harvestWeek.toStringAsFixed(0) == '1'
+                            ? context.tr('1 kg récolté cette semaine')
+                            : context.tr('{n} kg récoltés cette semaine', {'n': shape.harvestWeek.toStringAsFixed(0)}),
                     ].join(' · '),
               style: theme.textTheme.bodySmall,
             ),
@@ -1042,4 +1047,16 @@ class _FarmShapeCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The farm's animals on its home: « 1 animal en 1 groupe », « 23 animaux en
+/// 2 groupes ». It read « 1 animaux en 1 groupe(s) ».
+String livestockLine(BuildContext context, int animals, int herds) {
+  final args = {'animals': animals, 'herds': herds};
+  return switch ((animals == 1, herds == 1)) {
+    (true, true) => context.tr('1 animal en 1 groupe'),
+    (true, false) => context.tr('1 animal en {herds} groupes', args),
+    (false, true) => context.tr('{animals} animaux en 1 groupe', args),
+    (false, false) => context.tr('{animals} animaux en {herds} groupes', args),
+  };
 }
