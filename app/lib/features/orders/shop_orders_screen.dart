@@ -226,8 +226,11 @@ class _ShopOrdersScreenState extends State<ShopOrdersScreen>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(context.tr(
-                  'Ce client ne pourra plus commander chez vous. Il n\'est pas prévenu : il lit seulement que vous ne prenez pas sa commande pour le moment. Vous pouvez le débloquer dans Réglages › Clients bloqués.')),
+              Text(widget.org.isAssociation
+                  ? context.tr(
+                      'Cette personne ne pourra plus vous faire de demande. Elle n\'est pas prévenue : elle lit seulement que vous ne prenez pas sa demande pour le moment. Vous pouvez la débloquer dans Réglages › Personnes bloquées.')
+                  : context.tr(
+                      'Ce client ne pourra plus commander chez vous. Il n\'est pas prévenu : il lit seulement que vous ne prenez pas sa commande pour le moment. Vous pouvez le débloquer dans Réglages › Clients bloqués.')),
               const SizedBox(height: 12),
               TextField(
                 key: const Key('block-reason'),
@@ -254,7 +257,9 @@ class _ShopOrdersScreenState extends State<ShopOrdersScreen>
       ),
     );
     if (reason == null || !mounted) return;
-    final done = context.tr('{name} ne peut plus commander chez vous.', {'name': order.customerName});
+    final done = widget.org.isAssociation
+        ? context.tr('{name} ne peut plus vous faire de demande.', {'name': order.customerName})
+        : context.tr('{name} ne peut plus commander chez vous.', {'name': order.customerName});
     final soon = context.tr('Bloquer un client arrive avec la prochaine mise à jour du serveur.');
     setState(() => _busyId = order.id);
     try {
@@ -406,7 +411,8 @@ class _ShopOrdersScreenState extends State<ShopOrdersScreen>
               ? context.tr('Demandes')
               : context.tr('Commandes')),
           actions: [
-            if (widget.org.isAdmin)
+            // An association's services are booked, not carried (098).
+            if (widget.org.isAdmin && !widget.org.isAssociation)
               IconButton(
                 tooltip: context.tr('Mes livreurs'),
                 onPressed: _showCouriers,
@@ -442,7 +448,9 @@ class _ShopOrdersScreenState extends State<ShopOrdersScreen>
                 : TabBarView(controller: tabs, children: [
                     _List(
                       orders: open,
-                      empty: context.tr('Aucune commande à traiter. Les clients commandent depuis votre vitrine.'),
+                      empty: widget.org.isAssociation
+                          ? context.tr('Aucune demande à traiter. Les demandes arrivent depuis votre vitrine.')
+                          : context.tr('Aucune commande à traiter. Les clients commandent depuis votre vitrine.'),
                       busyId: _busyId,
                       onWalk: _walk,
                       onOpen: _open,
@@ -450,6 +458,7 @@ class _ShopOrdersScreenState extends State<ShopOrdersScreen>
                       clocks: _clocks,
                       onDeliverSelf: _deliverSelf,
                       onBlock: widget.org.isAdmin ? _block : null,
+                      asked: widget.org.isAssociation,
                       header: closed
                           ? Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -474,11 +483,16 @@ class _ShopOrdersScreenState extends State<ShopOrdersScreen>
                                   children: header,
                                 ),
                       // 101: the order books its own sale when it is done.
-                      note: context.tr('La vente est enregistrée quand la commande est remise ou livrée — ne la passez pas à la caisse'),
+                      // An association has no till (134): nothing to say.
+                      note: widget.org.isAssociation
+                          ? null
+                          : context.tr('La vente est enregistrée quand la commande est remise ou livrée — ne la passez pas à la caisse'),
                     ),
                     _List(
                       orders: past,
-                      empty: context.tr('Aucune commande passée pour le moment.'),
+                      empty: widget.org.isAssociation
+                          ? context.tr('Aucune demande passée pour le moment.')
+                          : context.tr('Aucune commande passée pour le moment.'),
                       busyId: _busyId,
                       onWalk: _walk,
                       onOpen: _open,
@@ -486,6 +500,7 @@ class _ShopOrdersScreenState extends State<ShopOrdersScreen>
                       clocks: _clocks,
                       onDeliverSelf: _deliverSelf,
                       onBlock: widget.org.isAdmin ? _block : null,
+                      asked: widget.org.isAssociation,
                     ),
                   ]))),
     );
@@ -513,7 +528,11 @@ class _List extends StatelessWidget {
     this.header,
     this.note,
     this.onBlock,
+    this.asked = false,
   });
+
+  /// An association's requests: « Bloquer cette personne ».
+  final bool asked;
 
   /// « Bloquer ce client » (batch 151): the business's admins only.
   final Future<void> Function(ShopOrder)? onBlock;
@@ -577,6 +596,7 @@ class _List extends StatelessWidget {
             clock: clocks[o.id],
             onDeliverSelf: onDeliverSelf,
             onBlock: onBlock,
+            asked: asked,
           ),
       ],
     );
@@ -593,9 +613,14 @@ class _OrderCard extends StatelessWidget {
     this.clock,
     this.onDeliverSelf,
     this.onBlock,
+    this.asked = false,
   });
 
   final Future<void> Function(ShopOrder)? onBlock;
+
+  /// An association's request: its menu blocks « cette personne », and a
+  /// late one says the person waits, not « le client ».
+  final bool asked;
   final OrderClock? clock;
   final Future<void> Function(ShopOrder)? onDeliverSelf;
 
@@ -664,7 +689,9 @@ class _OrderCard extends StatelessWidget {
                         value: 'block',
                         child: ListTile(
                           leading: const Icon(Icons.block_outlined),
-                          title: Text(menu.tr('Bloquer ce client')),
+                          title: Text(asked
+                              ? menu.tr('Bloquer cette personne')
+                              : menu.tr('Bloquer ce client')),
                         ),
                       ),
                     ],
@@ -722,7 +749,9 @@ class _OrderCard extends StatelessWidget {
                   children: [
                     Text(
                         switch (order.status) {
-                          'pending' => context.tr('Le client attend votre réponse.'),
+                          'pending' => asked
+                              ? context.tr('La personne attend votre réponse.')
+                              : context.tr('Le client attend votre réponse.'),
                           'ready' => context.tr('Aucun livreur ne l\'a prise. Appelez un de vos livreurs, ou livrez-la vous-même.'),
                           _ => context.tr('Cette livraison est en route depuis longtemps : appelez le livreur.'),
                         },

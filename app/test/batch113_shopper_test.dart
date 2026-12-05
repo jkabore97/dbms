@@ -899,6 +899,30 @@ void main() {
       });
     }
 
+    for (final (profile, words) in [
+      ('retail', ('Clients bloqués', 'Ceux qui ne peuvent plus commander chez vous')),
+      ('association', ('Personnes bloquées', 'Qui ne peut plus vous faire de demande')),
+    ]) {
+      testWidgets('Compte of a $profile: its blocked people in its own words', (tester) async {
+        final session = await shopper(tester);
+        final org = OrgSummary(id: 'o1', name: 'Entraide', profile: profile, roles: const ['owner']);
+        await pump(tester, session, at: '/compte', routes: [
+          GoRoute(path: '/compte', builder: (_, _) => CompteScreen(org: org)),
+        ]);
+        final tile = find.byKey(const Key('compte-blocked'));
+        if (tile.evaluate().isEmpty) {
+          // Folded under its heading: open the one that holds it.
+          for (final g in find.byWidgetPredicate((w) => '${w.key}'.contains('group-')).evaluate().toList()) {
+            await tester.tap(find.byKey(g.widget.key!));
+            await settle(tester);
+            if (tile.evaluate().isNotEmpty) break;
+          }
+        }
+        expect(find.descendant(of: tile, matching: find.text(words.$1)), findsOneWidget);
+        expect(find.descendant(of: tile, matching: find.text(words.$2)), findsOneWidget);
+      });
+    }
+
     // A member of a business joins somebody else's with the code its
     // owner sent: from Compte, the street's account corner being a
     // shopper's (it never offers « J'ai un code » to a member).

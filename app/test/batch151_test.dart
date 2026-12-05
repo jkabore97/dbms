@@ -657,14 +657,19 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('order-menu-o1')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Bloquer ce client'));
+        // An association is asked, not bought from: its own words.
+        await tester.tap(find.text(org.isAssociation ? 'Bloquer cette personne' : 'Bloquer ce client'));
         await tester.pumpAndSettle();
         expect(find.text('Bloquer Cliente 1 ?'), findsOneWidget);
         await tester.enterText(find.byKey(const Key('block-reason')), 'Commandes jamais retirées');
         await tester.tap(find.byKey(const Key('block-yes')));
         await tester.pumpAndSettle();
         expect(guards.blocked, [('o1', 'Commandes jamais retirées')]);
-        expect(find.text('Cliente 1 ne peut plus commander chez vous.'), findsOneWidget);
+        expect(
+            find.text(org.isAssociation
+                ? 'Cliente 1 ne peut plus vous faire de demande.'
+                : 'Cliente 1 ne peut plus commander chez vous.'),
+            findsOneWidget);
       });
     }
 
@@ -713,6 +718,23 @@ void main() {
       await tester.tap(find.byKey(const Key('unblock-c2')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('blocked-empty')), findsOneWidget);
+    });
+
+    testWidgets('an association: « Personnes bloquées », its own words, no « client »', (tester) async {
+      await _size(tester, const Size(390, 900));
+      final guards = _Guards();
+      await tester.pumpWidget(_app(BlockedCustomersScreen(org: _assoc, guards: guards)));
+      await tester.pumpAndSettle();
+      expect(find.text('Personnes bloquées'), findsOneWidget);
+      expect(find.textContaining('Une personne bloquée ne peut plus vous faire de demande.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('unblock-c1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Cliente 1 peut de nouveau vous faire une demande.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('unblock-c2')));
+      await tester.pumpAndSettle();
+      expect(find.text('Personne n\'est bloqué. « Bloquer cette personne » est dans le menu ⋮ d\'une demande.'),
+          findsOneWidget);
+      expect(find.textContaining('Clients bloqués'), findsNothing);
     });
 
     testWidgets('« Clients bloqués » before 146: the notice, no error', (tester) async {

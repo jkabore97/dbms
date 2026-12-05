@@ -40,9 +40,11 @@ class _Production extends ProductionRepository {
 }
 
 class _Retail extends RetailRepository {
-  _Retail({this.shelf = const [], this.orders = const []}) : super(null);
+  _Retail({this.shelf = const [], this.orders = const [], this.clocks = const {}})
+      : super(null);
   List<Product> shelf;
   List<ShopOrder> orders;
+  Map<String, OrderClock> clocks;
   final moves = <String>[];
   final paid = <String>[];
   final prices = <String, double>{};
@@ -79,7 +81,7 @@ class _Retail extends RetailRepository {
   Future<List<ShopOrder>> shopOrders(String orgId) async => orders;
 
   @override
-  Future<Map<String, OrderClock>> orderClocks(String orgId) async => const {};
+  Future<Map<String, OrderClock>> orderClocks(String orgId) async => clocks;
 
   @override
   Future<List<CashOwed>> cashOwed(String orgId) async => const [];
@@ -422,6 +424,51 @@ void main() {
       await tester.pumpAndSettle();
       expect(retail.moves, ['o1:refused:Récolte pas encore prête']);
       expect(find.text('Commande refusée. On a prévenu Fati.'), findsOneWidget);
+    });
+
+    testWidgets('an association\'s « Demandes »: no couriers, its own empty lines, no till, a person waiting',
+        (tester) async {
+      await _big(tester);
+      await tester.pumpWidget(_app(ShopOrdersScreen(org: _assoc, retail: _Retail())));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Mes livreurs'), findsNothing,
+          reason: 'its services are booked, not carried');
+      expect(find.text('Aucune demande à traiter. Les demandes arrivent depuis votre vitrine.'),
+          findsOneWidget);
+      await tester.tap(find.text('Historique'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aucune demande passée pour le moment.'), findsOneWidget);
+      expect(find.text('Aucune commande passée pour le moment.'), findsNothing);
+
+      // A request late for its answer: the person waits, and no till is named.
+      const late = {'o1': OrderClock(stuck: true)};
+      await tester.pumpWidget(_app(ShopOrdersScreen(
+          key: const ValueKey('assoc-late'),
+          org: _assoc,
+          retail: _Retail(orders: [_order('pending')], clocks: late))));
+      await tester.pumpAndSettle();
+      expect(find.text('La personne attend votre réponse.'), findsOneWidget);
+      expect(find.text('Le client attend votre réponse.'), findsNothing);
+      expect(find.byKey(const Key('orders-sale-note')), findsNothing,
+          reason: 'an association has no till to keep the request away from');
+
+      // A shop keeps its couriers and its words.
+      await tester.pumpWidget(_app(ShopOrdersScreen(
+          key: const ValueKey('shop-empty'), org: _shop, retail: _Retail())));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Mes livreurs'), findsOneWidget);
+      expect(find.text('Aucune commande à traiter. Les clients commandent depuis votre vitrine.'),
+          findsOneWidget);
+      await tester.tap(find.text('Historique'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aucune commande passée pour le moment.'), findsOneWidget);
+      await tester.pumpWidget(_app(ShopOrdersScreen(
+          key: const ValueKey('shop-late'),
+          org: _shop,
+          retail: _Retail(orders: [_order('pending')], clocks: late))));
+      await tester.pumpAndSettle();
+      expect(find.text('Le client attend votre réponse.'), findsOneWidget);
+      expect(find.byKey(const Key('orders-sale-note')), findsOneWidget);
     });
 
     testWidgets('an association\'s booking: confirm, then the service done',

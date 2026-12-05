@@ -5142,10 +5142,14 @@ const enStrings = <String, String>{
       'No orders to handle. Customers order from your vitrine.',
   'Aucune commande passée pour le moment.':
       'No past orders yet.',
+  'Aucune demande passée pour le moment.':
+      'No past requests yet.',
   'Livraison échouée : {why}':
       'Delivery failed: {why}',
   'Le client attend votre réponse.':
       'The customer is waiting for your answer.',
+  'La personne attend votre réponse.':
+      'The person is waiting for your answer.',
   'Aucun livreur ne l\'a prise. Appelez un de vos livreurs, ou livrez-la vous-même.':
       'No courier has taken it. Call one of your couriers, or deliver it yourself.',
   'Cette livraison est en route depuis longtemps : appelez le livreur.':
@@ -5219,6 +5223,24 @@ const enStrings = <String, String>{
   'Membres et cotisations': 'Members and dues',
   'Logo de l\'association': 'Association logo',
   'Alertes de nouvelles demandes': 'New request alerts',
+  '{name} peut de nouveau vous faire une demande.': '{name} can send you requests again.',
+  '{name} ne peut plus vous faire de demande.': '{name} can no longer send you requests.',
+  'Personnes bloquées': 'Blocked people',
+  'Qui ne peut plus vous faire de demande': 'Who can no longer send you requests',
+  'Une personne bloquée ne peut plus vous faire de demande. Elle n\'est pas prévenue : votre vitrine lui dit seulement qu\'elle ne prend pas sa demande pour le moment.':
+      'A blocked person can no longer send you requests. They are not told: your vitrine only says it is not taking their request right now.',
+  'Personne n\'est bloqué. « Bloquer cette personne » est dans le menu ⋮ d\'une demande.':
+      'Nobody is blocked. “Block this person” is in a request\'s ⋮ menu.',
+  'Aucune demande à traiter. Les demandes arrivent depuis votre vitrine.':
+      'No requests to handle. Requests come from your vitrine.',
+  'Cette personne ne pourra plus vous faire de demande. Elle n\'est pas prévenue : elle lit seulement que vous ne prenez pas sa demande pour le moment. Vous pouvez la débloquer dans Réglages › Personnes bloquées.':
+      'This person will no longer be able to send you requests. They are not told: they only read that you are not taking their request right now. You can unblock them in Settings › Blocked people.',
+  'Bloquer cette personne': 'Block this person',
+  'La page que voit le public': 'The page the public sees',
+  'Votre vitrine n\'est pas encore visible du public': 'Your vitrine is not visible to the public yet',
+  'Elle est fermée : ouvrez-la, et le public la voit.': 'It is closed: open it, and the public sees it.',
+  'Encore {n} service(s) sur la vitrine, et elle se montre à tout le monde.':
+      '{n} more service(s) on the vitrine, and it shows to everyone.',
   'Caisse, articles et stock':
       'Till, items and stock',
   'Carnet de crédit et reçus':

@@ -182,6 +182,7 @@ class _VitrineSheetState extends State<VitrineSheet> {
             _NotVisible(
               checklist: c,
               canFix: edit,
+              asked: org.isAssociation,
               onFix: () => _pick(c.open ? VitrineAction.articles : VitrineAction.open),
             ),
             const SizedBox(height: 8),
@@ -190,7 +191,9 @@ class _VitrineSheetState extends State<VitrineSheet> {
             key: const Key('vitrine-sheet-view'),
             icon: Icons.visibility_outlined,
             title: context.tr('Voir ma vitrine'),
-            line: context.tr('La page que voient vos clients'),
+            line: org.isAssociation
+                ? context.tr('La page que voit le public')
+                : context.tr('La page que voient vos clients'),
             onTap: () => _pick(VitrineAction.view),
           ),
           if (edit)
@@ -225,9 +228,13 @@ class _VitrineSheetState extends State<VitrineSheet> {
 /// « Votre vitrine n'est pas encore visible des clients » (140's words),
 /// first in the sheet, with the step that opens it.
 class _NotVisible extends StatelessWidget {
-  const _NotVisible({required this.checklist, required this.canFix, required this.onFix});
+  const _NotVisible(
+      {required this.checklist, required this.canFix, required this.onFix, this.asked = false});
 
   final VitrineChecklist checklist;
+
+  /// An association's vitrine: the public sees it, its services fill it.
+  final bool asked;
   final bool canFix;
   final VoidCallback onFix;
 
@@ -252,7 +259,9 @@ class _NotVisible extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  context.tr('Votre vitrine n\'est pas encore visible des clients'),
+                  asked
+                      ? context.tr('Votre vitrine n\'est pas encore visible du public')
+                      : context.tr('Votre vitrine n\'est pas encore visible des clients'),
                   style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w800, color: maraDeep),
                 ),
@@ -264,10 +273,16 @@ class _NotVisible extends StatelessWidget {
             padding: const EdgeInsets.only(left: 34),
             child: Text(
               !checklist.open
-                  ? context.tr('Elle est fermée : ouvrez-la, et vos clients la voient.')
-                  : context.tr(
-                      'Encore {n} article(s) en vente, et elle se montre à tout le monde.',
-                      {'n': missing}),
+                  ? (asked
+                      ? context.tr('Elle est fermée : ouvrez-la, et le public la voit.')
+                      : context.tr('Elle est fermée : ouvrez-la, et vos clients la voient.'))
+                  : asked
+                      ? context.tr(
+                          'Encore {n} service(s) sur la vitrine, et elle se montre à tout le monde.',
+                          {'n': missing})
+                      : context.tr(
+                          'Encore {n} article(s) en vente, et elle se montre à tout le monde.',
+                          {'n': missing}),
               style: theme.textTheme.bodyMedium?.copyWith(color: maraDeep),
             ),
           ),

@@ -339,8 +339,13 @@ class CompteScreen extends StatelessWidget {
                   _Tile(
                     key: const Key('compte-blocked'),
                     icon: Icons.block_outlined,
-                    title: context.tr('Clients bloqués'),
-                    subtitle: context.tr('Ceux qui ne peuvent plus commander chez vous'),
+                    // An association is asked, not bought from (098).
+                    title: org.isAssociation
+                        ? context.tr('Personnes bloquées')
+                        : context.tr('Clients bloqués'),
+                    subtitle: org.isAssociation
+                        ? context.tr('Qui ne peut plus vous faire de demande')
+                        : context.tr('Ceux qui ne peuvent plus commander chez vous'),
                     onTap: () => Navigator.of(context)
                         .push(BlockedCustomersScreen.route(org, scope.retail.guards)),
                   ),
