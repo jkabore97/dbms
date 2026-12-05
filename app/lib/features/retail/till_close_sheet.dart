@@ -184,7 +184,7 @@ class _TillCloseSheetState extends State<TillCloseSheet> {
           )
         else ...[
           Text(context.tr(
-              'Comptez les espèces dans la caisse, sans regarder les ventes. Marakaj compare ensuite avec ce qui est attendu : le fonds de caisse, plus les ventes en espèces du jour, moins les retours.')),
+              'Comptez les espèces dans la caisse, sans regarder les ventes. Marakaj compare ensuite avec ce qui est attendu : le fonds de caisse, plus les ventes en espèces du jour, moins les retours, avec les autres entrées et sorties d\'espèces (dépenses, remboursements, dépôts).')),
           const SizedBox(height: 14),
           TextField(
             key: const Key('till-counted'),
@@ -283,6 +283,13 @@ class _Result extends StatelessWidget {
         row(context.tr('Fonds de caisse'), closing.openingFloat),
         row(context.tr('Ventes en espèces'), closing.cashSales),
         row(context.tr('Retours en espèces'), closing.cashReturns == 0 ? 0 : -closing.cashReturns),
+        // The day's other cash in and out (191): an expense paid from the
+        // till, a repayment, cash banked. Only when there was some.
+        if (closing.cashOther != 0)
+          KeyedSubtree(
+            key: const Key('till-other'),
+            child: row(context.tr('Autres entrées et sorties d\'espèces'), closing.cashOther),
+          ),
         const Divider(height: 20),
         row(context.tr('Attendu'), closing.expected, strong: true),
         row(context.tr('Compté'), closing.counted, strong: true),

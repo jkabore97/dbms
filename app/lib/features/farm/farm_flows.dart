@@ -9,6 +9,7 @@ import '../../core/format/money.dart';
 import '../../core/l10n/tr.dart';
 import '../../core/retail/stock_rule.dart';
 import '../common/step_flow.dart';
+import '../../core/format/units.dart';
 
 /// The farm's stock, one entry at a time (115): « Réception » (feed,
 /// medicine, supplies arriving), « Consommation » (given to the animals)
@@ -314,7 +315,7 @@ class _ReceiveFlowState extends State<_ReceiveFlow> {
                         detail: s.onHand == null
                             ? null
                             : context.tr('Il reste {n} {unit}',
-                                {'n': trimQuantity(s.onHand!), 'unit': s.unit})),
+                                {'n': trimQuantity(s.onHand!), 'unit': context.unit(s.onHand!, s.unit)})),
                   FlowOption(_newItem, context.tr('Un nouvel article'),
                       icon: Icons.add),
                 ],
@@ -425,7 +426,7 @@ class _ReceiveFlowState extends State<_ReceiveFlow> {
       summary: (_) => FlowSummary(
         rows: [
           FlowSummaryRow(context.tr('Article'), _itemName, step: 'item'),
-          FlowSummaryRow(context.tr('Quantité'), '${trimQuantity(_qty)} $unit',
+          FlowSummaryRow(context.tr('Quantité'), '${trimQuantity(_qty)} ${context.unit(_qty, unit)}',
               step: 'quantity'),
           FlowSummaryRow(
               context.tr('Prix'),
@@ -448,8 +449,8 @@ class _ReceiveFlowState extends State<_ReceiveFlow> {
       ),
       onSave: _record,
       done: (_) => FlowDone(
-        message: context.tr('{item} : {q} {unit} reçus',
-            {'q': trimQuantity(_qty), 'unit': unit, 'item': _itemName}),
+        message: context.tr('{item} : +{q} {unit} en stock',
+            {'q': trimQuantity(_qty), 'unit': context.unit(_qty, unit), 'item': _itemName}),
         actions: [
           FlowAction(
             key: const Key('farm-again'),
@@ -688,7 +689,7 @@ class _UseFlowState extends State<_UseFlow> {
                                   ? null
                                   : context.tr('Il reste {n} {unit}', {
                                       'n': trimQuantity(s.onHand!),
-                                      'unit': s.unit
+                                      'unit': context.unit(s.onHand!, s.unit)
                                     })),
                       ],
                       value: _item,
@@ -701,7 +702,7 @@ class _UseFlowState extends State<_UseFlow> {
           help: _supply?.onHand == null
               ? null
               : context.tr('Il reste {n} {unit}',
-                  {'n': trimQuantity(_supply!.onHand!), 'unit': _unit}),
+                  {'n': trimQuantity(_supply!.onHand!), 'unit': context.unit(_supply!.onHand!, _unit)}),
           isValid: () => _qty > 0 && _short == null,
           builder: (_) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -782,7 +783,7 @@ class _UseFlowState extends State<_UseFlow> {
       summary: (_) => FlowSummary(
         rows: [
           FlowSummaryRow(context.tr('Article'), _item ?? '', step: 'item'),
-          FlowSummaryRow(context.tr('Quantité'), '${trimQuantity(_qty)} $_unit',
+          FlowSummaryRow(context.tr('Quantité'), '${trimQuantity(_qty)} ${context.unit(_qty, _unit)}',
               step: 'quantity', bold: true),
           if (!wasted && _eaters.isNotEmpty)
             FlowSummaryRow(
@@ -807,9 +808,9 @@ class _UseFlowState extends State<_UseFlow> {
       done: (_) => FlowDone(
         message: wasted
             ? context.tr('Perte enregistrée : {item}, {q} {unit}',
-                {'q': trimQuantity(_qty), 'unit': _unit, 'item': _item ?? ''})
-            : context.tr('{item} : {q} {unit} donnés',
-                {'q': trimQuantity(_qty), 'unit': _unit, 'item': _item ?? ''}),
+                {'q': trimQuantity(_qty), 'unit': context.unit(_qty, _unit), 'item': _item ?? ''})
+            : context.tr('{item} : {q} {unit} de moins en stock',
+                {'q': trimQuantity(_qty), 'unit': context.unit(_qty, _unit), 'item': _item ?? ''}),
         actions: [
           FlowAction(
             key: const Key('farm-again'),

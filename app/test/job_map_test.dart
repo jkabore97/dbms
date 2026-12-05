@@ -123,12 +123,12 @@ void main() {
 
   testWidgets('with a fix, each leg says how far it is from me',
       (tester) async {
-    // Standing at the shop: 0 m to it, 2.0 km to the door.
+    // Standing at the shop: 0 m to it, 2,0 km to the door.
     GeolocatorPlatform.instance =
         _Gps(LocationPermission.whileInUse, [_at(12.3714, -1.5197)]);
     await pumpMap(tester, _job());
     expect(find.text('0 m'), findsOneWidget);
-    expect(find.text('2.0 km'), findsOneWidget);
+    expect(find.text('2,0 km'), findsOneWidget);
     expect(find.textContaining('Sans votre position'), findsNothing);
   });
 

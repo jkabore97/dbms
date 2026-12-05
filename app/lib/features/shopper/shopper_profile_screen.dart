@@ -303,7 +303,9 @@ class _ShopperProfileScreenState extends State<ShopperProfileScreen> {
           title: context.tr('Mes vitrines favorites'),
           subtitle: p.follows == 0
               ? context.tr('Touchez ♥ sur une vitrine pour la suivre')
-              : context.tr('{n} suivies', {'n': p.follows}),
+              : p.follows == 1
+                  ? context.tr('1 suivie')
+                  : context.tr('{n} suivies', {'n': p.follows}),
           onTap: () async {
             await context.push(Routes.favourites);
             if (mounted) await _load();

@@ -7,6 +7,7 @@ import '../../core/farm/farm_repository.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
 import '../common/keyboard_sheet.dart';
 import 'package:kaj_app/core/theme/mara_sheet.dart';
+import '../../core/format/units.dart';
 
 /// Correcting a farm entry after it was recorded — the app's version of
 /// crossing a wrong number out in a notebook. Backed by the 033 update_
@@ -212,7 +213,7 @@ class _CorrectionsSheetState extends State<_CorrectionsSheet> {
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     title: Text('$label · '
-                        '${qty.abs().toStringAsFixed(0)}${unit == null ? '' : ' $unit'}'),
+                        '${qty.abs().toStringAsFixed(0)}${unit == null ? '' : ' ${context.unit(qty.abs().round(), unit)}'}'),
                     subtitle: Text([
                       DateFormat('d MMM y', intlLocale()).format(date),
                       if (note != null && note.isNotEmpty) note,

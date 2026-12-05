@@ -69,7 +69,9 @@ class PublishAllBannerState extends State<PublishAllBanner> {
     final scheme = Theme.of(context).colorScheme;
     // The count is goods and services together (070), so the words name
     // neither.
-    final title = context.tr('Déjà {n} prêts pour la vitrine', {'n': s.ready});
+    final title = s.ready == 1
+        ? context.tr('Déjà 1 prêt pour la vitrine')
+        : context.tr('Déjà {n} prêts pour la vitrine', {'n': s.ready});
     return Container(
       key: const Key('publish-all-banner'),
       margin: const EdgeInsets.only(bottom: 12),

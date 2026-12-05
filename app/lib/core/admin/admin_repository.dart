@@ -229,7 +229,7 @@ class AdminRepository {
           .from('org_currency_rates')
           .select('currency, rate')
           .eq('org_id', orgId)
-          .order('currency');
+          .order('currency', ascending: true);
       return (rows as List)
           .map((r) => CurrencyRate.fromRow(Map<String, dynamic>.from(r as Map)))
           .toList();
@@ -272,7 +272,7 @@ class AdminRepository {
         .from('entities')
         .select('id, org_id, name, kind, departments(id, entity_id, name)')
         .eq('org_id', orgId)
-        .order('name');
+        .order('name', ascending: true);
     return (rows as List)
         .map((r) => Entity.fromRow(Map<String, dynamic>.from(r as Map)))
         .toList();
@@ -1824,7 +1824,8 @@ class AccountDeletionPlan {
   final String? blocked;
 
   /// The refusal's code (platform, own_order, delivering, business_order,
-  /// payout) and the business it names, for the reader's language.
+  /// payout, event_tickets — 192) and the business it names, for the
+  /// reader's language.
   final String? blockedCode;
   final String? blockedShop;
 

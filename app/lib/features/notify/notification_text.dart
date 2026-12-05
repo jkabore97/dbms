@@ -129,8 +129,15 @@ String notificationLine(BuildContext context, NotificationRow n) {
     // 125: a booking's answers, each way.
     // 159: the day before a card's event, its admins.
     case 'event_tomorrow':
-      return context.tr('Demain : « {title} » — {yes} invités ont dit oui ({people} personnes). Rappelez-les depuis Invités.',
-          {'title': s('title'), 'yes': s('yes'), 'people': s('people')});
+      // One guest, one person: in the singular (an English phone reads this
+      // line; a French one, the server's own, 159).
+      final day = {'title': s('title'), 'yes': s('yes'), 'people': s('people')};
+      return switch ((s('yes') == '1', s('people') == '1')) {
+        (true, true) => context.tr('Demain : « {title} » — 1 invité a dit oui (1 personne). Rappelez-le depuis Invités.', day),
+        (true, false) => context.tr('Demain : « {title} » — 1 invité a dit oui ({people} personnes). Rappelez-le depuis Invités.', day),
+        (false, true) => context.tr('Demain : « {title} » — {yes} invités ont dit oui (1 personne). Rappelez-les depuis Invités.', day),
+        (false, false) => context.tr('Demain : « {title} » — {yes} invités ont dit oui ({people} personnes). Rappelez-les depuis Invités.', day),
+      };
     // 183: « Confirmer ma présence » — the guest's bell, the organiser's.
     case 'event_presence_guest':
       return context.tr('Présence confirmée à « {title} » : vous pouvez ajouter vos photos.', {'title': s('title')});

@@ -17,6 +17,7 @@ import '../../core/farm/models.dart';
 import '../../core/errors.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
 import '../../core/notify/bell_room.dart';
+import '../../core/format/units.dart';
 
 /// Animals that are not chickens, and things that grow in the ground.
 ///
@@ -339,23 +340,29 @@ class _LivestockScreenState extends State<LivestockScreen>
                     Text(
                       cycle.harvested > 0
                           ? (cycle.expectedYield == null
-                              ? context.tr('{n} {unit} récoltés', {'n': cycle.harvested.toStringAsFixed(0), 'unit': cycle.unit})
-                              : context.tr('{n} {unit} récoltés sur {expected} attendus', {
+                              ? context.tr('Récolte : {n} {unit}', {'n': cycle.harvested.toStringAsFixed(0), 'unit': context.unit(cycle.harvested.round(), cycle.unit)})
+                              : context.tr('Récolte : {n} {unit} sur {expected}', {
                                   'n': cycle.harvested.toStringAsFixed(0),
-                                  'unit': cycle.unit,
+                                  'unit': context.unit(cycle.harvested.round(), cycle.unit),
                                   'expected': cycle.expectedYield!.toStringAsFixed(0),
                                 }))
                           : cycle.expectedYield == null
                               ? context.tr('Rien récolté pour l’instant')
-                              : context.tr('{n} {unit} attendus', {'n': cycle.expectedYield!.toStringAsFixed(0), 'unit': cycle.unit}),
+                              : context.tr('Récolte attendue : {n} {unit}', {'n': cycle.expectedYield!.toStringAsFixed(0), 'unit': context.unit(cycle.expectedYield!.round(), cycle.unit)}),
                       style: theme.textTheme.bodyMedium,
                     ),
                     if (cycle.daysToHarvest != null) ...[
                       const SizedBox(height: 4),
                       Text(
                         cycle.isOverdue
-                            ? context.tr('À récolter depuis {n} jours', {'n': -cycle.daysToHarvest!})
-                            : context.tr('Récolte dans {n} jours', {'n': cycle.daysToHarvest}),
+                            ? (cycle.daysToHarvest == -1
+                                ? context.tr('À récolter depuis 1 jour')
+                                : context.tr('À récolter depuis {n} jours', {'n': -cycle.daysToHarvest!}))
+                            : switch (cycle.daysToHarvest) {
+                                0 => context.tr('Récolte aujourd\'hui'),
+                                1 => context.tr('Récolte dans 1 jour'),
+                                _ => context.tr('Récolte dans {n} jours', {'n': cycle.daysToHarvest}),
+                              },
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontWeight: cycle.isOverdue
                               ? FontWeight.bold

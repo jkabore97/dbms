@@ -13,6 +13,7 @@ import '../../core/nav/app_scope.dart';
 import '../../core/retail/retail_repository.dart';
 import '../common/step_flow.dart';
 import 'farm_till.dart';
+import '../../core/format/units.dart';
 
 /// The farm's animals, one entry at a time (115): « Ajouter des animaux »
 /// and « Mortalité » (with the rest of what happens to a batch: a weighing,
@@ -473,11 +474,15 @@ class _AddAnimalsFlowState extends State<_AddAnimalsFlow> {
       ),
       onSave: _record,
       done: (_) => FlowDone(
-        message: context.tr('{n} {species} ajoutés · {name}', {
-          'n': _heads,
-          'species': _speciesLabel,
-          'name': _name.text.trim(),
-        }),
+        // Counted in birds or heads, whose words agree whatever the species
+        // (« 30 Poules pondeuses ajoutés », « 1 Chèvres ajoutés » were said).
+        message: _poultry
+            ? (_heads == 1
+                ? context.tr('1 oiseau ajouté · {name}', {'name': _name.text.trim()})
+                : context.tr('{n} oiseaux ajoutés · {name}', {'n': _heads, 'name': _name.text.trim()}))
+            : (_heads == 1
+                ? context.tr('1 tête ajoutée · {name}', {'name': _name.text.trim()})
+                : context.tr('{n} têtes ajoutées · {name}', {'n': _heads, 'name': _name.text.trim()})),
         details: _price > 0
             ? Text(
                 context.tr('{amount} comptés en dépense « Achat d\'animaux ».',
@@ -668,6 +673,14 @@ class _EventFlowState extends State<_EventFlow> {
         _ => _isFlock ? context.tr('oiseaux') : context.tr('têtes'),
       };
 
+  /// [_unit] after a count of [n]: « 1 oiseau », « 3 oiseaux », « 1 tête » —
+  /// [_unit] alone is the field's, always plural (« 1 têtes » was said).
+  String _unitFor(double n) => switch (_kind) {
+        'weight' => _isFlock ? context.unit(n, context.tr('gramme')) : 'kg',
+        'vaccination' when _isFlock => context.unit(n, context.tr('dose')),
+        _ => context.unit(n, _isFlock ? context.tr('oiseau') : context.tr('tête')),
+      };
+
   bool get _counts => _kind == 'mortality' || _kind == 'sold' || _kind == 'birth';
   double get _qty => FlowNumberField.read(_count) ?? 0;
 
@@ -793,8 +806,8 @@ class _EventFlowState extends State<_EventFlow> {
                           detail: g.alive == null
                               ? null
                               : (g.isFlock
-                                  ? context.tr('{n} oiseaux', {'n': g.alive})
-                                  : context.tr('{n} têtes', {'n': g.alive}))),
+                                  ? (g.alive == 1 ? context.tr('1 oiseau') : context.tr('{n} oiseaux', {'n': g.alive}))
+                                  : (g.alive == 1 ? context.tr('1 tête') : context.tr('{n} têtes', {'n': g.alive})))),
                   ],
                   value: _groupId,
                   onChanged: (v) => setState(() {
@@ -841,8 +854,12 @@ class _EventFlowState extends State<_EventFlow> {
           help: group?.alive == null || !_counts
               ? null
               : (group!.isFlock
-                  ? context.tr('{n} oiseaux au dernier point', {'n': group.alive})
-                  : context.tr('{n} têtes aujourd\'hui', {'n': group.alive})),
+                  ? (group.alive == 1
+                      ? context.tr('1 oiseau au dernier point')
+                      : context.tr('{n} oiseaux au dernier point', {'n': group.alive}))
+                  : (group.alive == 1
+                      ? context.tr('1 tête aujourd\'hui')
+                      : context.tr('{n} têtes aujourd\'hui', {'n': group.alive}))),
           isValid: () => _qty > 0 && !(_tooMany && !_isFlock),
           builder: (_) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -915,7 +932,7 @@ class _EventFlowState extends State<_EventFlow> {
               step: widget.preset == null && _groups.length > 1 ? 'group' : null),
           FlowSummaryRow(context.tr('Quoi'), _kinds[_kind] ?? '',
               step: widget.kind == null ? 'kind' : null),
-          FlowSummaryRow(context.tr('Nombre'), '${trimQuantity(_qty)} $_unit',
+          FlowSummaryRow(context.tr('Nombre'), '${trimQuantity(_qty)} ${_unitFor(_qty)}',
               step: 'count', bold: true),
           if (_memo != null) FlowSummaryRow(context.tr('Note'), _memo!, step: 'cause'),
         ],
@@ -939,7 +956,7 @@ class _EventFlowState extends State<_EventFlow> {
         message: context.tr('{kind} : {n} {unit} · {group}', {
           'kind': _kinds[_kind] ?? '',
           'n': trimQuantity(_qty),
-          'unit': _unit,
+          'unit': _unitFor(_qty),
           'group': group?.label ?? '',
         }),
         actions: [

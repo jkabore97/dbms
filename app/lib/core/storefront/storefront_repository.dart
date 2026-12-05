@@ -14,6 +14,7 @@ import '../site/site.dart';
 import '../terms/terms.dart' show TermsController;
 import '../theme/kaj_theme.dart' show paletteNamed;
 import 'street_cache.dart';
+import '../format/decimal.dart';
 
 /// The shop window, read by anyone (052).
 ///
@@ -1299,11 +1300,12 @@ double distanceKm(double lat1, double lng1, double lat2, double lng2) {
 }
 
 /// A distance a shopper reads at a glance: metres under a kilometre, one
-/// decimal above. Null in, null out.
-String? distanceLabel(double? km) {
+/// decimal above, with the reader's decimal comma (« 2,3 km »; [language]:
+/// the app's own when left out). Null in, null out.
+String? distanceLabel(double? km, {String? language}) {
   if (km == null) return null;
   if (km < 1) return '${(km * 1000).round()} m';
-  return '${km.toStringAsFixed(1)} km';
+  return '${fixedText(km, 1, language: language)} km';
 }
 
 /// The coordinates hidden in a Google Maps link, or typed as "lat, lng".

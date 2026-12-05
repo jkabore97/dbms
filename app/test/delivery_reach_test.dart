@@ -71,7 +71,7 @@ void main() {
 
     expect(find.text('trop loin'), findsOneWidget);
     expect(
-        find.textContaining('7660.0 km, livraison jusqu\'à 15 km'), findsOneWidget);
+        find.textContaining('7660,0 km, livraison jusqu\'à 15 km'), findsOneWidget);
     expect(find.textContaining('Choisissez le retrait en boutique'),
         findsOneWidget);
 

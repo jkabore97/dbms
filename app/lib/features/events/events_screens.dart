@@ -975,11 +975,26 @@ class _EventScreenState extends State<EventScreen> {
   Future<void> _delete() async {
     final e = _event;
     if (e == null) return;
+    // 192: a card that sold tickets takes its requests, its tickets and
+    // their journal with it (the money stays in the books) — read from the
+    // card's requests; said only when there are some.
+    var sold = false;
+    try {
+      sold = (await widget.events.tickets.requests(e.id)).isNotEmpty;
+    } catch (_) {}
+    if (!mounted) return;
     final sure = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(context.tr('Supprimer cette carte ?')),
-        content: Text(context.tr('Son adresse ne mènera plus nulle part, et les réponses des invités seront effacées.')),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(context.tr('Son adresse ne mènera plus nulle part, et les réponses des invités seront effacées.')),
+          if (sold) ...[
+            const SizedBox(height: 8),
+            Text(context.tr('Les demandes de billets, les billets et leur journal seront effacés aussi ; l’argent reste dans vos comptes.'),
+                key: const Key('event-delete-tickets')),
+          ],
+        ]),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(context.tr('Annuler'))),
           FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(context.tr('Supprimer'))),
@@ -1683,8 +1698,11 @@ class EventDashboard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             published
-                ? context.tr('{yes} oui · {no} non · {words} mots. Une personne compte une fois par jour ; les aperçus de liens ne comptent pas.',
-                    {'yes': stats.yes, 'no': stats.no, 'words': stats.words})
+                ? (stats.words == 1
+                    ? context.tr('{yes} oui · {no} non · 1 mot. Une personne compte une fois par jour ; les aperçus de liens ne comptent pas.',
+                        {'yes': stats.yes, 'no': stats.no})
+                    : context.tr('{yes} oui · {no} non · {words} mots. Une personne compte une fois par jour ; les aperçus de liens ne comptent pas.',
+                        {'yes': stats.yes, 'no': stats.no, 'words': stats.words}))
                 : context.tr('Les ouvertures se comptent une fois la carte publiée.'),
             style: theme.textTheme.bodySmall,
           ),

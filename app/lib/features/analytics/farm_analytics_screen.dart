@@ -11,6 +11,8 @@ import 'charts.dart';
 import 'widgets.dart';
 import 'package:kaj_app/core/l10n/tr.dart';
 import '../../core/notify/bell_room.dart';
+import '../../core/format/units.dart';
+import '../../core/format/decimal.dart';
 
 /// A farm's analyses (101), drawn like the shop's: what came in and went
 /// out, this month against the last; what sold best and worst; where the
@@ -283,8 +285,10 @@ class _FarmAnalyticsScreenState extends State<FarmAnalyticsScreen> {
                         Text(f.batchCode,
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text(
-                          context.tr('{alive} vivants sur {started}',
-                              {'alive': f.alive, 'started': f.started}),
+                          f.alive == 1
+                              ? context.tr('1 vivant sur {started}', {'started': f.started})
+                              : context.tr('{alive} vivants sur {started}',
+                                  {'alive': f.alive, 'started': f.started}),
                           style: const TextStyle(color: maraDeep),
                         ),
                       ],
@@ -292,7 +296,7 @@ class _FarmAnalyticsScreenState extends State<FarmAnalyticsScreen> {
                   ),
                   _Figure(
                     icon: Icons.heart_broken_outlined,
-                    value: '${(f.mortality * 100).toStringAsFixed(1)} %',
+                    value: '${context.fixed(f.mortality * 100, 1)} %',
                     label: context.tr('pertes'),
                     colour: maraBrown,
                   ),
@@ -328,7 +332,7 @@ class _FarmAnalyticsScreenState extends State<FarmAnalyticsScreen> {
                     child: Text(f.name,
                         style: const TextStyle(fontWeight: FontWeight.w600)),
                   ),
-                  Text('${stockQty(f.month)} ${f.unit}',
+                  Text('${stockQty(f.month)} ${context.unit(f.month, f.unit)}',
                       style: const TextStyle(fontWeight: FontWeight.w700)),
                   const SizedBox(width: 8),
                   _Trend(now: f.month, before: f.lastMonth, upIsGood: false),

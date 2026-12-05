@@ -310,7 +310,7 @@ class _DocumentTile extends StatelessWidget {
         subtitle: Text(
           [
             if (when != null) DateFormat('d MMM y', intlLocale()).format(when),
-            if (document.kind != null) document.kind!,
+            ?documentKindLabel(context, document.kind),
             if (document.barcode != null) document.barcode!,
           ].join(' · '),
           style: theme.textTheme.bodySmall,
@@ -571,7 +571,7 @@ class _DocumentScreenState extends State<DocumentScreen> {
                 border: const OutlineInputBorder(),
               ),
               items: [
-                DropdownMenuItem(value: 'receipt', child: Text(context.tr('Reçu'))),
+                DropdownMenuItem(value: 'receipt', child: Text(context.tr('Reçu|document'))),
                 DropdownMenuItem(value: 'invoice', child: Text(context.tr('Facture'))),
                 DropdownMenuItem(
                     value: 'product_photo', child: Text(context.tr('Photo d’article'))),
@@ -767,3 +767,16 @@ class _Banner extends StatelessWidget {
     );
   }
 }
+
+/// A document's type in the person's words: « Reçu », « Facture », « Photo
+/// d'article », « Logo ». The list showed the code the server keeps
+/// (« receipt », « product_photo »), in English in a French app. A plain
+/// photo — the kind of most rows — says nothing, and so does a code this
+/// app does not know: it is not words for anyone.
+String? documentKindLabel(BuildContext context, String? kind) => switch (kind) {
+      'receipt' => context.tr('Reçu|document'),
+      'invoice' => context.tr('Facture'),
+      'product_photo' => context.tr('Photo d’article'),
+      'logo' => context.tr('Logo'),
+      _ => null,
+    };

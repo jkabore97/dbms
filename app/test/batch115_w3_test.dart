@@ -40,9 +40,11 @@ class _Production extends ProductionRepository {
 }
 
 class _Retail extends RetailRepository {
-  _Retail({this.shelf = const [], this.orders = const []}) : super(null);
+  _Retail({this.shelf = const [], this.orders = const [], this.clocks = const {}})
+      : super(null);
   List<Product> shelf;
   List<ShopOrder> orders;
+  Map<String, OrderClock> clocks;
   final moves = <String>[];
   final paid = <String>[];
   final prices = <String, double>{};
@@ -79,7 +81,7 @@ class _Retail extends RetailRepository {
   Future<List<ShopOrder>> shopOrders(String orgId) async => orders;
 
   @override
-  Future<Map<String, OrderClock>> orderClocks(String orgId) async => const {};
+  Future<Map<String, OrderClock>> orderClocks(String orgId) async => clocks;
 
   @override
   Future<List<CashOwed>> cashOwed(String orgId) async => const [];
@@ -165,8 +167,8 @@ const _farm = OrgSummary(
 const _assoc = OrgSummary(
     id: 'org3', name: 'Entraide', profile: 'association', roles: ['owner'], currency: 'XOF');
 
-Widget _app(Widget home) => MaterialApp(
-      locale: const Locale('fr'),
+Widget _app(Widget home, {String lang = 'fr'}) => MaterialApp(
+      locale: Locale(lang),
       localizationsDelegates: Strings.localizationsDelegates,
       supportedLocales: Strings.supportedLocales,
       home: home,
@@ -309,7 +311,7 @@ void main() {
       ]);
       expect(retail.prices, {'g': 300.0});
       expect(find.byKey(const Key('flow-done')), findsOneWidget);
-      expect(find.text('20 × Gâteau fabriqués'), findsOneWidget);
+      expect(find.text('Production enregistrée : 20 × Gâteau'), findsOneWidget);
     });
   });
 
@@ -335,7 +337,7 @@ void main() {
       await tester.tap(find.byKey(const Key('flow-save')));
       await tester.pumpAndSettle();
       expect(retail.moves, ['o1:accepted']);
-      expect(find.text('Commande acceptée. Fati est prévenu.'), findsOneWidget);
+      expect(find.text('Commande acceptée. On a prévenu Fati.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('order-next-stage')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('flow-step-pack')), findsOneWidget);
@@ -347,13 +349,16 @@ void main() {
       await tester.pump();
       expect(find.text('2 sur 2 prêts'), findsOneWidget);
       await _next(tester);
+      // Fati is a woman: nothing says « prévenu » or « venu » of her.
+      expect(find.text('On a dit à Fati de venir'), findsOneWidget);
       await tester.tap(find.byKey(const Key('flow-save')));
       await tester.pumpAndSettle();
       expect(retail.moves.last, 'o1:ready');
-      expect(find.text('Prête. Fati est prévenu.'), findsOneWidget);
+      expect(find.text('Prête. On a prévenu Fati.'), findsOneWidget);
       await tester.tap(find.byKey(const Key('order-next-stage')));
       await tester.pumpAndSettle();
       expect(find.text('Fati est là ?'), findsOneWidget);
+      expect(find.text('Fati l\'a récupérée'), findsOneWidget, reason: 'was « Fati est venu la chercher »');
       await _next(tester);
       await tester.tap(find.byKey(const Key('flow-option-true')));
       await tester.pump();
@@ -364,6 +369,32 @@ void main() {
       expect(retail.paid, ['o1:true']);
       expect(find.textContaining('ne la passez pas à la caisse'), findsOneWidget);
       expect(find.byKey(const Key('order-next-stage')), findsNothing);
+    });
+
+    testWidgets('« Prête »: the words name the button that is under them, in both languages',
+        (tester) async {
+      for (final (lang, line, button) in [
+        ('fr', 'Quand Fati vient la chercher, touchez « Remettre au client ».', 'Remettre au client'),
+        ('en', 'When Fati comes for it, tap “Hand to the customer”.', 'Hand to the customer'),
+      ]) {
+        await _big(tester);
+        final retail = _Retail(orders: [_order('accepted')]);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_app(ShopOrdersScreen(org: _shop, retail: retail), lang: lang));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('order-walk-o1')));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('order-pack-0')));
+        await tester.tap(find.byKey(const Key('order-pack-1')));
+        await tester.pump();
+        await _next(tester);
+        await tester.tap(find.byKey(const Key('flow-save')));
+        await tester.pumpAndSettle();
+        // It said « touchez « Remise au client » » over a « Remettre au client ».
+        expect(find.text(line), findsOneWidget, reason: lang);
+        expect(find.descendant(of: find.byKey(const Key('order-next-stage')), matching: find.text(button)),
+            findsOneWidget, reason: lang);
+      }
     });
 
     testWidgets('a refusal carries its reason', (tester) async {
@@ -392,7 +423,52 @@ void main() {
       await tester.tap(find.byKey(const Key('flow-save')));
       await tester.pumpAndSettle();
       expect(retail.moves, ['o1:refused:Récolte pas encore prête']);
-      expect(find.text('Commande refusée. Fati est prévenu.'), findsOneWidget);
+      expect(find.text('Commande refusée. On a prévenu Fati.'), findsOneWidget);
+    });
+
+    testWidgets('an association\'s « Demandes »: no couriers, its own empty lines, no till, a person waiting',
+        (tester) async {
+      await _big(tester);
+      await tester.pumpWidget(_app(ShopOrdersScreen(org: _assoc, retail: _Retail())));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Mes livreurs'), findsNothing,
+          reason: 'its services are booked, not carried');
+      expect(find.text('Aucune demande à traiter. Les demandes arrivent depuis votre vitrine.'),
+          findsOneWidget);
+      await tester.tap(find.text('Historique'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aucune demande passée pour le moment.'), findsOneWidget);
+      expect(find.text('Aucune commande passée pour le moment.'), findsNothing);
+
+      // A request late for its answer: the person waits, and no till is named.
+      const late = {'o1': OrderClock(stuck: true)};
+      await tester.pumpWidget(_app(ShopOrdersScreen(
+          key: const ValueKey('assoc-late'),
+          org: _assoc,
+          retail: _Retail(orders: [_order('pending')], clocks: late))));
+      await tester.pumpAndSettle();
+      expect(find.text('La personne attend votre réponse.'), findsOneWidget);
+      expect(find.text('Le client attend votre réponse.'), findsNothing);
+      expect(find.byKey(const Key('orders-sale-note')), findsNothing,
+          reason: 'an association has no till to keep the request away from');
+
+      // A shop keeps its couriers and its words.
+      await tester.pumpWidget(_app(ShopOrdersScreen(
+          key: const ValueKey('shop-empty'), org: _shop, retail: _Retail())));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Mes livreurs'), findsOneWidget);
+      expect(find.text('Aucune commande à traiter. Les clients commandent depuis votre vitrine.'),
+          findsOneWidget);
+      await tester.tap(find.text('Historique'));
+      await tester.pumpAndSettle();
+      expect(find.text('Aucune commande passée pour le moment.'), findsOneWidget);
+      await tester.pumpWidget(_app(ShopOrdersScreen(
+          key: const ValueKey('shop-late'),
+          org: _shop,
+          retail: _Retail(orders: [_order('pending')], clocks: late))));
+      await tester.pumpAndSettle();
+      expect(find.text('Le client attend votre réponse.'), findsOneWidget);
+      expect(find.byKey(const Key('orders-sale-note')), findsOneWidget);
     });
 
     testWidgets('an association\'s booking: confirm, then the service done',
@@ -412,7 +488,7 @@ void main() {
       await _next(tester);
       await tester.tap(find.byKey(const Key('flow-save')));
       await tester.pumpAndSettle();
-      expect(find.text('Réservation confirmée. Fati est prévenu.'), findsOneWidget);
+      expect(find.text('Réservation confirmée. On a prévenu Fati.'), findsOneWidget);
       // No packing for a service: straight to « Terminer ».
       expect(find.text('Terminer'), findsOneWidget);
       await tester.tap(find.byKey(const Key('order-next-stage')));
@@ -507,7 +583,8 @@ void main() {
       expect(find.text('Vend et enregistre au quotidien'), findsOneWidget);
       await _next(tester);
       // The employee tier's dial, as the owner set it.
-      expect(find.text('Ce que Aïcha Sawadogo verra'), findsOneWidget);
+      expect(find.text('Ce qu\'Aïcha Sawadogo verra'), findsOneWidget,
+          reason: '« que » elided before a vowel, with the phrase\'s own (straight) apostrophe');
       expect(find.byKey(const Key('team-sees')), findsOneWidget);
       expect(find.text('Caché'), findsOneWidget);
       await tester.tap(find.byKey(const Key('flow-option-summary')));

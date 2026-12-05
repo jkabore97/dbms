@@ -216,7 +216,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('article-serial')), 'SN-1');
     await next(tester);
     expect(find.byKey(const Key('flow-summary')), findsOneWidget);
-    expect(find.text('24 pièce'), findsOneWidget);
+    expect(find.text('24 pièces'), findsOneWidget, reason: 'was « 24 pièce »');
     await tester.tap(find.byKey(const Key('flow-save')));
     await tester.pumpAndSettle();
 

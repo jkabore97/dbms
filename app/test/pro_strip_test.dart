@@ -99,4 +99,34 @@ void main() {
       isTrue,
     );
   });
+
+  test('« Pour tous » is the business\'s own; its Pro tools are the ones that fit it', () {
+    const terms = PlanTerms(proFeatures: ['delivery', 'tontines', 'analytics']);
+    Map<String, List<String>> rows(String profile) => {
+          for (final (title, list) in ProPlansScreenRows.of(terms, profile: profile))
+            title: [for (final r in list) r.label],
+        };
+
+    // A shop: as it was.
+    expect(rows('retail')['Pour tous'], contains('Caisse, articles et stock'));
+    expect(rows('retail')['Pour tous'], contains('Logo de la boutique'));
+    expect(rows('retail')['Avec Marakaj Pro'], hasLength(3));
+
+    // A farm: its animals and crops, its own logo; it was the shop's list.
+    final farm = rows('farm');
+    expect(farm['Pour tous'], contains('Animaux, bandes et cultures'));
+    expect(farm['Pour tous'], contains('Logo de la ferme'));
+    expect(farm['Pour tous'], isNot(contains('Logo de la boutique')));
+
+    // An association (and a legacy church): members and dues, no till, no
+    // shop's logo, and no delivery among its Pro tools.
+    for (final profile in ['association', 'church']) {
+      final a = rows(profile);
+      expect(a['Pour tous'], contains('Membres et cotisations'), reason: profile);
+      expect(a['Pour tous'], isNot(contains('Caisse, articles et stock')), reason: profile);
+      expect(a['Pour tous'], isNot(contains('Logo de la boutique')), reason: profile);
+      expect(a['Avec Marakaj Pro'], [PlanTerms.labelOf('tontines'), PlanTerms.labelOf('analytics')],
+          reason: profile);
+    }
+  });
 }

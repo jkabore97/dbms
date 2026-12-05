@@ -120,9 +120,12 @@ const _savon = PublicItem(id: 'p-savon', name: 'Savon karité', price: 1500, inS
 // ---------------------------------------------------------------------------
 
 class _Guards extends FraudGuardsRepository {
-  _Guards({this.missing = false}) : super(null);
+  _Guards({this.missing = false, this.other = 0}) : super(null);
 
   final bool missing;
+
+  /// The day's other cash movements the server counts (191).
+  final double other;
   final blocked = <(String, String?)>[];
   final unblocked = <String>[];
   final closed = <Map<String, Object?>>[];
@@ -166,11 +169,13 @@ class _Guards extends FraudGuardsRepository {
       {required DateTime day, required double counted, double openingFloat = 0, String? note}) async {
     if (missing) throw _old;
     closed.add({'org': orgId, 'counted': counted, 'float': openingFloat, 'note': note});
-    // The server's sum: 5 000 float + 9 000 cash sales − 0 returns.
-    final expected = openingFloat + 9000;
+    // The server's sum: 5 000 float + 9 000 cash sales − 0 returns, and the
+    // day's other cash movements (191).
+    final expected = openingFloat + 9000 + other;
     final done = TillClosing(
         id: 't-new', day: day, expected: expected, counted: counted, gap: counted - expected,
-        openingFloat: openingFloat, cashSales: 9000, closerName: 'Caisse Kiosque Nova', closedAt: day);
+        openingFloat: openingFloat, cashSales: 9000, cashOther: other, closerName: 'Caisse Kiosque Nova',
+        closedAt: day);
     history = [done, ...history];
     return done;
   }
@@ -652,14 +657,19 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('order-menu-o1')));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Bloquer ce client'));
+        // An association is asked, not bought from: its own words.
+        await tester.tap(find.text(org.isAssociation ? 'Bloquer cette personne' : 'Bloquer ce client'));
         await tester.pumpAndSettle();
         expect(find.text('Bloquer Cliente 1 ?'), findsOneWidget);
         await tester.enterText(find.byKey(const Key('block-reason')), 'Commandes jamais retirées');
         await tester.tap(find.byKey(const Key('block-yes')));
         await tester.pumpAndSettle();
         expect(guards.blocked, [('o1', 'Commandes jamais retirées')]);
-        expect(find.text('Cliente 1 ne peut plus commander chez vous.'), findsOneWidget);
+        expect(
+            find.text(org.isAssociation
+                ? 'Cliente 1 ne peut plus vous faire de demande.'
+                : 'Cliente 1 ne peut plus commander chez vous.'),
+            findsOneWidget);
       });
     }
 
@@ -708,6 +718,23 @@ void main() {
       await tester.tap(find.byKey(const Key('unblock-c2')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('blocked-empty')), findsOneWidget);
+    });
+
+    testWidgets('an association: « Personnes bloquées », its own words, no « client »', (tester) async {
+      await _size(tester, const Size(390, 900));
+      final guards = _Guards();
+      await tester.pumpWidget(_app(BlockedCustomersScreen(org: _assoc, guards: guards)));
+      await tester.pumpAndSettle();
+      expect(find.text('Personnes bloquées'), findsOneWidget);
+      expect(find.textContaining('Une personne bloquée ne peut plus vous faire de demande.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('unblock-c1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Cliente 1 peut de nouveau vous faire une demande.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('unblock-c2')));
+      await tester.pumpAndSettle();
+      expect(find.text('Personne n\'est bloqué. « Bloquer cette personne » est dans le menu ⋮ d\'une demande.'),
+          findsOneWidget);
+      expect(find.textContaining('Clients bloqués'), findsNothing);
     });
 
     testWidgets('« Clients bloqués » before 146: the notice, no error', (tester) async {
@@ -794,6 +821,34 @@ void main() {
       expect(find.byKey(const Key('till-result')), findsOneWidget);
       expect(find.text('Il manque ${_f(500)}'), findsWidgets);
       expect(find.text(_f(14000)), findsOneWidget, reason: 'the expected');
+    });
+
+    testWidgets('the day\'s other cash movements: their own line, in the expected (191)', (tester) async {
+      // 1 500 F of transport paid from the till, 2 000 F banked, 500 F in: −3 000 F.
+      await sheet(tester, _Guards(other: -3000));
+      await tester.enterText(find.byKey(const Key('till-counted')), '11000');
+      await tester.enterText(find.byKey(const Key('till-float')), '5000');
+      await tester.tap(find.byKey(const Key('till-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('till-other')), findsOneWidget);
+      expect(find.text('Autres entrées et sorties d\'espèces'), findsOneWidget);
+      expect(find.text(_f(-3000)), findsOneWidget, reason: 'the movements, signed');
+      expect(find.text(_f(11000)), findsWidgets, reason: 'the expected: 5 000 + 9 000 − 3 000');
+      expect(tester.widget<Text>(find.byKey(const Key('till-gap'))).data, 'Juste : la caisse tombe juste');
+      // A day with none: no line.
+      await sheet(tester, _Guards());
+      await tester.enterText(find.byKey(const Key('till-counted')), '9000');
+      await tester.tap(find.byKey(const Key('till-close')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('till-other')), findsNothing);
+    });
+
+    testWidgets('the day\'s other cash movements in English', (tester) async {
+      await sheet(tester, _Guards(other: 2500), lang: 'en');
+      await tester.enterText(find.byKey(const Key('till-counted')), '11500');
+      await tester.tap(find.byKey(const Key('till-close')));
+      await tester.pumpAndSettle();
+      expect(find.text('Other cash in and out'), findsOneWidget);
     });
 
     testWidgets('right on: « Juste »; too much: « en trop »', (tester) async {

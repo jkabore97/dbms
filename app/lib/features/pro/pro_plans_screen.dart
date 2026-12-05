@@ -159,8 +159,8 @@ class _ProPlansScreenState extends State<ProPlansScreen> {
   }
 
   static List<(String, List<PlanRow>)> rowsFor(PlanTerms t,
-          {Map<String, int> costs = const {}}) =>
-      ProPlansScreenRows.of(t, costs: costs);
+          {Map<String, int> costs = const {}, String profile = 'retail'}) =>
+      ProPlansScreenRows.of(t, costs: costs, profile: profile);
 
 
   @override
@@ -232,9 +232,13 @@ class _ProPlansScreenState extends State<ProPlansScreen> {
                           ButtonSegment(value: 'month', label: Text(context.tr('Mensuel'))),
                           ButtonSegment(
                             value: 'year',
-                            label: Text(_monthsOffered > 0
-                                ? context.tr('Annuel · {_monthsOffered} mois offerts', {'_monthsOffered': _monthsOffered})
-                                : context.tr('Annuel')),
+                            // One month is « offert », in the singular: at 2 900 F a month and 29 900 F
+                            // a year the year saves one month, and the button said « 1 mois offerts ».
+                            label: Text(switch (_monthsOffered) {
+                              0 => context.tr('Annuel'),
+                              1 => context.tr('Annuel · 1 mois offert'),
+                              _ => context.tr('Annuel · {_monthsOffered} mois offerts', {'_monthsOffered': _monthsOffered}),
+                            }),
                           ),
                         ],
                         selected: {_period},
@@ -251,7 +255,7 @@ class _ProPlansScreenState extends State<ProPlansScreen> {
                         // currency — what the card charges; FCFA before.
                         : '${t.proZones.isEmpty ? _money(price) : zonePriceText(t.proPriceFor(org.currency, year: _period == 'year').amount, t.proPriceFor(org.currency, year: _period == 'year').currency, language: context.trLanguage)} / ${_period == 'year' ? context.tr('an') : context.tr('mois')}',
                   ),
-                  for (final (title, rows) in _isEvents ? ProPlansScreenRows.events(_events) : rowsFor(t, costs: _costs)) ...[
+                  for (final (title, rows) in _isEvents ? ProPlansScreenRows.events(_events) : rowsFor(t, costs: _costs, profile: org.profile)) ...[
                     const SizedBox(height: 18),
                     ScrollReveal(
                       child: Padding(
@@ -538,25 +542,21 @@ class ProPlansScreenRows {
         ),
       ];
 
+  /// A shop's, a farm's or an association's ([profile]; a legacy church
+  /// reads as an association): its own free tools, and only the Pro ones
+  /// that mean something to it ([PlanTerms.fits]: an association has no
+  /// delivery).
   static List<(String, List<PlanRow>)> of(PlanTerms t,
-          {Map<String, int> costs = const {}}) =>
+          {Map<String, int> costs = const {}, String profile = 'retail'}) =>
       [
-        (
-          'Pour tous',
-          const [
-            PlanRow('Caisse, articles et stock', true, true),
-            PlanRow('Carnet de crédit et reçus', true, true),
-            PlanRow('Vitrine en ligne et commandes à retirer', true, true),
-            PlanRow('Logo de la boutique', true, true),
-            PlanRow('Alertes de nouvelles commandes', true, true),
-          ],
-        ),
+        ('Pour tous', freeFor(profile)),
         (
           'Avec Marakaj Pro',
           [
             for (final f in t.proFeatures)
-              PlanRow(PlanTerms.labelOf(f),
-                  costs[f] == null ? null : CaurisPrice(costs[f]!), true),
+              if (PlanTerms.fits(f, profile))
+                PlanRow(PlanTerms.labelOf(f),
+                    costs[f] == null ? null : CaurisPrice(costs[f]!), true),
           ],
         ),
         (
@@ -569,5 +569,34 @@ class ProPlansScreenRows {
           ],
         ),
       ];
+
+  /// What a business of [profile] has without Pro. It was the shop's list
+  /// for every kind: an association read « Caisse, articles et stock » and
+  /// « Logo de la boutique », a farm nothing of its animals.
+  static List<PlanRow> freeFor(String profile) => switch (profile) {
+        'farm' => const [
+            PlanRow('Animaux, bandes et cultures', true, true),
+            PlanRow('Stock, ventes et produits à vendre', true, true),
+            PlanRow('Carnet de crédit et reçus', true, true),
+            PlanRow('Vitrine en ligne et commandes à retirer', true, true),
+            PlanRow('Logo de la ferme', true, true),
+            PlanRow('Alertes de nouvelles commandes', true, true),
+          ],
+        'association' || 'church' => const [
+            PlanRow('Membres et cotisations', true, true),
+            PlanRow('Recettes, dépenses et clôture de la journée', true, true),
+            PlanRow('Rapports et relevés de dons', true, true),
+            PlanRow('Vitrine en ligne : services et demandes', true, true),
+            PlanRow('Logo de l\'association', true, true),
+            PlanRow('Alertes de nouvelles demandes', true, true),
+          ],
+        _ => const [
+            PlanRow('Caisse, articles et stock', true, true),
+            PlanRow('Carnet de crédit et reçus', true, true),
+            PlanRow('Vitrine en ligne et commandes à retirer', true, true),
+            PlanRow('Logo de la boutique', true, true),
+            PlanRow('Alertes de nouvelles commandes', true, true),
+          ],
+      };
 }
 

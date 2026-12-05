@@ -63,7 +63,7 @@ void main() {
           CourierEarnings(period: 'month', courses: 9, fees: 7600, km: 25.9),
         ]));
     expect(find.text("AUJOURD'HUI"), findsOneWidget);
-    expect(find.text('2 courses · 4.0 km'), findsOneWidget);
+    expect(find.text('2 courses · 4,0 km'), findsOneWidget);
     expect(find.text('Cette semaine'), findsOneWidget);
     expect(find.text('5 · 12 km'), findsOneWidget);
     expect(find.text('Ce mois'), findsOneWidget);

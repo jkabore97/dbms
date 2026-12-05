@@ -12,8 +12,16 @@ const enStrings = <String, String>{
       'Total places',
   '{n} restantes':
       '{n} left',
+  '1 restante':
+      '1 left',
   '{n} prises':
       '{n} taken',
+  '1 prise':
+      '1 taken',
+  '1 place':
+      '1 place',
+  '1 déjà prise. Vide : illimité.':
+      '1 already taken. Empty: unlimited.',
   'Votre connexion à Marakaj a expiré. Reconnectez-vous pour confirmer votre présence : vous reviendrez sur cette page.':
       'Your Marakaj sign-in has expired. Sign in again to confirm your presence: you will come back to this page.',
   'Votre connexion à Marakaj a expiré. Reconnectez-vous pour demander vos billets : vous reviendrez sur cette page.':
@@ -1782,6 +1790,8 @@ const enStrings = <String, String>{
       'Publish all ({unpublished})',
   'Déjà {n} prêts pour la vitrine':
       '{n} already ready for the vitrine',
+  'Déjà 1 prêt pour la vitrine':
+      '1 already ready for the vitrine',
   'Ils ont un prix mais ne sont pas encore sur la vitrine. Mettez-les-y en un geste : vous pourrez en retirer un à tout moment.':
       'They have a price but are not on the vitrine yet. Put them there in one tap: you can take any one off at any time.',
   'Tout mettre sur la vitrine ({n})':
@@ -2010,8 +2020,20 @@ const enStrings = <String, String>{
       '{points}',
   '{saleCount} ventes · {marginPct} %':
       '{saleCount} sales · {marginPct} %',
-  '{seen} vues · {opened} ouvertures · {added} au panier · {ordered} commandes':
-      '{seen} views · {opened} opens · {added} to basket · {ordered} orders',
+  '1 vue':
+      '1 view',
+  '{n} vues':
+      '{n} views',
+  '1 ouverture':
+      '1 open',
+  '{n} ouvertures':
+      '{n} opens',
+  '{n} au panier':
+      '{n} to basket',
+  '1 commande':
+      '1 order',
+  '{n} commandes':
+      '{n} orders',
   '{shopName} ne la verra plus.':
       '{shopName} will no longer see it.',
   'À classer':
@@ -2260,6 +2282,8 @@ const enStrings = <String, String>{
       'Yearly',
   'Annuel · {_monthsOffered} mois offerts':
       'Yearly · {_monthsOffered} months free',
+  'Annuel · 1 mois offert':
+      'Yearly · 1 month free',
   'Appui long sur une ligne pour la corriger.':
       'Long-press a line to correct it.',
   'Après ce délai hors de l\'application, Marakaj redemande le code de l\'appareil.':
@@ -2748,6 +2772,8 @@ const enStrings = <String, String>{
   'Marakaj peut garder sur ce téléphone de quoi travailler sans réseau. Les clients de votre vitrine, eux, n\'en ont pas besoin.':
       'Marakaj can keep what you need to work without a network on this phone. Your vitrine\'s customers do not need it.',
   '{done} fichiers sur {total}': '{done} of {total} files',
+  '1 fichier sur {total}':
+      '1 of {total} files',
   'Oui': 'Yes',
   'Télécharger pour hors ligne': 'Download for offline use',
   'Téléchargement…': 'Downloading…',
@@ -3217,6 +3243,8 @@ const enStrings = <String, String>{
   'Mes bandes': 'My flocks',
   'Vivants, pertes et ponte de chaque bande ouverte': 'Alive, lost and laying, for each open flock',
   '{alive} vivants sur {started}': '{alive} alive of {started}',
+  '1 vivant sur {started}':
+      '1 alive of {started}',
   'pertes': 'losses',
   'ponte': 'laying',
   'Ce que les bêtes mangent': 'What the animals eat',
@@ -3741,6 +3769,8 @@ const enStrings = <String, String>{
   'La position de ma ferme': 'My farm\'s location',
   'La position de mon association': 'My association\'s location',
   'Disponible avec vos cauris dans {n} jours': 'Available with your cauris in {n} days',
+  'Disponible avec vos cauris dans 1 jour':
+      'Available with your cauris in 1 day',
   'Le {date}.': 'On {date}.',
   'Il faut un peu d\'activité pour que cet outil serve.': 'This tool needs a little activity before it is useful.',
   'Vos cauris…': 'Your cauris…',
@@ -3751,6 +3781,8 @@ const enStrings = <String, String>{
   'Attente, en jours': 'Wait, in days',
   'Jours sur Marakaj avant de pouvoir l\'acheter. 0 : dès le premier jour.': 'Days on Marakaj before it can be bought. 0: from the first day.',
   'Disponible dans {n} jours': 'Available in {n} days',
+  'Disponible dans 1 jour':
+      'Available in 1 day',
   'Cauris, {tool} : {c0} → {c1} cauris, attente {d0} → {d1} jours': 'Cauris, {tool}: {c0} → {c1} cauris, wait {d0} → {d1} days',
   'Cet outil n\'existe pas pour votre activité : vos cauris restent à vous.': 'This tool does not exist for your business: your cauris stay yours.',
   'Votre entreprise est sur Marakaj Pro : cet outil est déjà ouvert, vos cauris restent à vous.': 'Your business is on Marakaj Pro: this tool is already open, your cauris stay yours.',
@@ -3920,6 +3952,8 @@ const enStrings = <String, String>{
   'Mes vitrines favorites': 'My favourite vitrines',
   'Touchez ♥ sur une vitrine pour la suivre': 'Tap ♥ on a vitrine to follow it',
   '{n} suivies': '{n} followed',
+  '1 suivie':
+      '1 followed',
   'Mes adresses de livraison': 'My delivery addresses',
   'Maison, travail : choisies à la commande': 'Home, work: picked when you order',
   'Paiement préféré': 'Preferred payment',
@@ -4268,6 +4302,7 @@ const enStrings = <String, String>{
   'Rechercher un produit…': 'Search for a product…',
   'Reste : {n}': 'Left: {n}',
   'Reçu copié.': 'Receipt copied.',
+  'Reçu|document': 'Receipt',
   'Son nom va sur le reçu (et dans le carnet pour un crédit).': 'Their name goes on the receipt (and in the credit book for a credit).',
   'Total : {total}': 'Total: {total}',
   'Un client que je connais': 'A customer I know',
@@ -4297,7 +4332,7 @@ const enStrings = <String, String>{
   'Pas encore connu': 'Not known yet',
   'Total payé': 'Total paid',
   'Rangé dans': 'Filed under',
-  '{item} : {q} {unit} reçus': '{item}: {q} {unit} received',
+  '{item} : +{q} {unit} en stock': '{item}: +{q} {unit} in stock',
   'Une autre réception': 'Another delivery',
   'Abîmé': 'Damaged',
   'Mouillé': 'Wet',
@@ -4315,7 +4350,7 @@ const enStrings = <String, String>{
   'Une note ?': 'A note?',
   'Pour': 'For',
   'Perte enregistrée : {item}, {q} {unit}': 'Loss recorded: {item}, {q} {unit}',
-  '{item} : {q} {unit} donnés': '{item}: {q} {unit} given',
+  '{item} : {q} {unit} de moins en stock': '{item}: {q} {unit} taken from stock',
   'Une autre perte': 'Another loss',
   'Une autre consommation': 'Another feeding',
   'Poules pondeuses': 'Laying hens',
@@ -4352,7 +4387,14 @@ const enStrings = <String, String>{
   'Coût': 'Cost',
   'Rien payé': 'Nothing paid',
   'Demande le réseau : le nom doit être unique dans toute l\'activité.': 'Needs the network: the name must be unique across the business.',
-  '{n} {species} ajoutés · {name}': '{n} {species} added · {name}',
+  '1 oiseau ajouté · {name}':
+      '1 bird added · {name}',
+  '{n} oiseaux ajoutés · {name}':
+      '{n} birds added · {name}',
+  '1 tête ajoutée · {name}':
+      '1 head added · {name}',
+  '{n} têtes ajoutées · {name}':
+      '{n} head added · {name}',
   '{amount} comptés en dépense « Achat d\'animaux ».': '{amount} counted as the expense “Animals bought”.',
   'Ajouter d\'autres animaux': 'Add more animals',
   'Mortalité': 'Deaths',
@@ -4360,6 +4402,8 @@ const enStrings = <String, String>{
   'Vaccination': 'Vaccination',
   'Vendus vivants': 'Sold alive',
   'Traitement': 'Treatment',
+  'gramme': 'gram',
+  'oiseau': 'bird',
   'grammes': 'grams',
   'doses': 'doses',
   'oiseaux': 'birds',
@@ -4372,14 +4416,22 @@ const enStrings = <String, String>{
   'Un groupe d\'animaux demande le réseau.': 'A group of animals needs the network.',
   'Aucune bande enregistrée. Ouvrez-en une avec « Ajouter des animaux » — cela demande le réseau.': 'No batch recorded. Open one with “Add animals” — it needs the network.',
   '{n} oiseaux': '{n} birds',
+  '1 oiseau':
+      '1 bird',
   '{n} têtes': '{n} head',
+  '1 tête':
+      '1 head',
   'Que s\'est-il passé ?': 'What happened?',
   'Combien sont morts ?': 'How many died?',
   'Quel poids ?': 'What weight?',
   'Combien sont nés ?': 'How many were born?',
   'Combien sont vendus ?': 'How many were sold?',
   '{n} oiseaux au dernier point': '{n} birds at the last count',
+  '1 oiseau au dernier point':
+      '1 bird at the last count',
   '{n} têtes aujourd\'hui': '{n} head today',
+  '1 tête aujourd\'hui':
+      '1 head today',
   'Il n\'y a que {n} têtes dans ce groupe.': 'There are only {n} head in this group.',
   'De quoi ?': 'From what?',
   '{kind} : {n} {unit} · {group}': '{kind}: {n} {unit} · {group}',
@@ -4436,7 +4488,7 @@ const enStrings = <String, String>{
   'Où': 'Where',
   'Nouvel article « {name} », hors vitrine': 'New item “{name}”, off the shop window',
   '+{q} {unit} sur « {name} »': '+{q} {unit} on “{name}”',
-  '{crop} : {q} {unit} récoltés': '{crop}: {q} {unit} harvested',
+  'Récolte : {crop}, {q} {unit}': 'Harvest: {crop}, {q} {unit}',
   'Le stock de « À vendre » n\'a pas changé : mettez-le à jour dans À vendre.': 'The “For sale” stock did not change: update it in For sale.',
   'Le stock ne change pas.': 'The stock does not change.',
   'Ajoutés à « {name} » dans À vendre. Mettez-lui un prix pour la vendre.': 'Added to “{name}” in For sale. Give it a price to sell it.',
@@ -4462,7 +4514,8 @@ const enStrings = <String, String>{
   'Coût total': 'Total cost',
   'Coût d\'un': 'Cost of one',
   'Vos ingrédients n\'ont pas de prix d\'achat : le coût est compté à 0. Notez leur prix d\'achat dans Articles.': 'Your ingredients have no purchase price: the cost counts as 0. Note their purchase price in Items.',
-  '{qty} × {name} fabriqués': '{qty} × {name} made',
+  'Production enregistrée : {qty} × {name}':
+      'Production recorded: {qty} × {name}',
   'Un coûte {cost}. Le stock de vos ingrédients a baissé, celui de {name} a monté.': 'One costs {cost}. Your ingredients\' stock went down, {name}\'s went up.',
   'Fabriquer autre chose': 'Make something else',
   'Ajoutez d\'abord vos ingrédients comme articles et cochez « Utilisé en production ».': 'First add your ingredients as items and tick “Used in production”.',
@@ -4481,15 +4534,15 @@ const enStrings = <String, String>{
   'Je la livre moi-même': 'I deliver it myself',
   'Elle passe « en route » ; vous encaissez la livraison': 'It goes “on the way”; you collect the delivery fee',
   'Remise au client': 'Handed to the customer',
-  '{name} est venu la chercher': '{name} came to collect it',
-  'Réservation refusée. {name} est prévenu.': 'Booking refused. {name} has been told.',
-  'Commande refusée. {name} est prévenu.': 'Order refused. {name} has been told.',
-  'Réservation confirmée. {name} est prévenu.': 'Booking confirmed. {name} has been told.',
-  'Commande acceptée. {name} est prévenu.': 'Order accepted. {name} has been told.',
+  '{name} l\'a récupérée': '{name} collected it',
+  'Réservation refusée. On a prévenu {name}.': 'Booking refused. {name} has been told.',
+  'Commande refusée. On a prévenu {name}.': 'Order refused. {name} has been told.',
+  'Réservation confirmée. On a prévenu {name}.': 'Booking confirmed. {name} has been told.',
+  'Commande acceptée. On a prévenu {name}.': 'Order accepted. {name} has been told.',
   'Ses articles sont retirés de votre stock.': 'Its items are taken off your stock.',
-  'Prête. {name} est prévenu.': 'Ready. {name} has been told.',
+  'Prête. On a prévenu {name}.': 'Ready. {name} has been told.',
   'Les livreurs la voient maintenant. Vous pouvez aussi la livrer vous-même.': 'Couriers can see it now. You can also deliver it yourself.',
-  'Quand {name} vient la chercher, touchez « Remise au client ».': 'When {name} comes for it, tap “Handed to the customer”.',
+  'Quand {name} vient la chercher, touchez « Remettre au client ».': 'When {name} comes for it, tap “Hand to the customer”.',
   'En route : vous livrez {name}.': 'On the way: you are delivering to {name}.',
   'Une fois remise, touchez « Confirmer la livraison ».': 'Once handed over, tap “Confirm the delivery”.',
   'Réservation terminée.': 'Booking done.',
@@ -4506,6 +4559,8 @@ const enStrings = <String, String>{
   'Préparez la commande': 'Prepare the order',
   'Touchez chaque article une fois mis de côté.': 'Tap each item once it is set aside.',
   '{n} sur {total} prêts': '{n} of {total} ready',
+  '1 sur {total} prêt':
+      '1 of {total} ready',
   'Le rendez-vous de {name}': '{name}\'s appointment',
   'La livraison de {name}': '{name}\'s delivery',
   '{name} est là ?': 'Is {name} here?',
@@ -4520,7 +4575,7 @@ const enStrings = <String, String>{
   'Articles prêts': 'Items ready',
   'Ensuite': 'Next',
   'Proposée aux livreurs': 'Offered to couriers',
-  '{name} est prévenu de venir': '{name} is told to come',
+  'On a dit à {name} de venir': '{name} is told to come',
   'Le paiement n\'a pas pu être noté : touchez « Paiement reçu » sur la commande.': 'The payment could not be noted: tap “Payment received” on the order.',
   'Répondre': 'Answer',
   'Préparer': 'Prepare',
@@ -5088,10 +5143,14 @@ const enStrings = <String, String>{
       'No orders to handle. Customers order from your vitrine.',
   'Aucune commande passée pour le moment.':
       'No past orders yet.',
+  'Aucune demande passée pour le moment.':
+      'No past requests yet.',
   'Livraison échouée : {why}':
       'Delivery failed: {why}',
   'Le client attend votre réponse.':
       'The customer is waiting for your answer.',
+  'La personne attend votre réponse.':
+      'The person is waiting for your answer.',
   'Aucun livreur ne l\'a prise. Appelez un de vos livreurs, ou livrez-la vous-même.':
       'No courier has taken it. Call one of your couriers, or deliver it yourself.',
   'Cette livraison est en route depuis longtemps : appelez le livreur.':
@@ -5156,6 +5215,33 @@ const enStrings = <String, String>{
       'For everyone',
   'Sans limite':
       'No limit',
+  'Animaux, bandes et cultures': 'Animals, batches and crops',
+  'Stock, ventes et produits à vendre': 'Stock, sales and produce for sale',
+  'Logo de la ferme': 'Farm logo',
+  'Recettes, dépenses et clôture de la journée': 'Income, expenses and closing the day',
+  'Rapports et relevés de dons': 'Reports and giving statements',
+  'Vitrine en ligne : services et demandes': 'Online vitrine: services and requests',
+  'Membres et cotisations': 'Members and dues',
+  'Logo de l\'association': 'Association logo',
+  'Alertes de nouvelles demandes': 'New request alerts',
+  '{name} peut de nouveau vous faire une demande.': '{name} can send you requests again.',
+  '{name} ne peut plus vous faire de demande.': '{name} can no longer send you requests.',
+  'Personnes bloquées': 'Blocked people',
+  'Qui ne peut plus vous faire de demande': 'Who can no longer send you requests',
+  'Une personne bloquée ne peut plus vous faire de demande. Elle n\'est pas prévenue : votre vitrine lui dit seulement qu\'elle ne prend pas sa demande pour le moment.':
+      'A blocked person can no longer send you requests. They are not told: your vitrine only says it is not taking their request right now.',
+  'Personne n\'est bloqué. « Bloquer cette personne » est dans le menu ⋮ d\'une demande.':
+      'Nobody is blocked. “Block this person” is in a request\'s ⋮ menu.',
+  'Aucune demande à traiter. Les demandes arrivent depuis votre vitrine.':
+      'No requests to handle. Requests come from your vitrine.',
+  'Cette personne ne pourra plus vous faire de demande. Elle n\'est pas prévenue : elle lit seulement que vous ne prenez pas sa demande pour le moment. Vous pouvez la débloquer dans Réglages › Personnes bloquées.':
+      'This person will no longer be able to send you requests. They are not told: they only read that you are not taking their request right now. You can unblock them in Settings › Blocked people.',
+  'Bloquer cette personne': 'Block this person',
+  'La page que voit le public': 'The page the public sees',
+  'Votre vitrine n\'est pas encore visible du public': 'Your vitrine is not visible to the public yet',
+  'Elle est fermée : ouvrez-la, et le public la voit.': 'It is closed: open it, and the public sees it.',
+  'Encore {n} service(s) sur la vitrine, et elle se montre à tout le monde.':
+      '{n} more service(s) on the vitrine, and it shows to everyone.',
   'Caisse, articles et stock':
       'Till, items and stock',
   'Carnet de crédit et reçus':
@@ -5266,16 +5352,22 @@ const enStrings = <String, String>{
       'Goats, cattle, guinea fowl — anything that is not a poultry batch tracked separately.',
   'semé le {date}':
       'sown on {date}',
-  '{n} {unit} récoltés':
-      '{n} {unit} harvested',
-  '{n} {unit} récoltés sur {expected} attendus':
-      '{n} {unit} harvested of {expected} expected',
-  '{n} {unit} attendus':
-      '{n} {unit} expected',
+  'Récolte : {n} {unit}':
+      'Harvested: {n} {unit}',
+  'Récolte : {n} {unit} sur {expected}':
+      'Harvested: {n} {unit} of {expected}',
+  'Récolte attendue : {n} {unit}':
+      'Expected harvest: {n} {unit}',
   'À récolter depuis {n} jours':
       'Due for harvest for {n} days',
+  'À récolter depuis 1 jour':
+      'Due for harvest for 1 day',
   'Récolte dans {n} jours':
       'Harvest in {n} days',
+  'Récolte dans 1 jour':
+      'Harvest in 1 day',
+  'Récolte aujourd\'hui':
+      'Harvest today',
   'Aucune culture en cours.':
       'No crop in progress.',
   'Une culture, c’est ce qui est semé sur une parcelle et à quelle date. La parcelle est créée à partir de son nom.':
@@ -5392,6 +5484,12 @@ const enStrings = <String, String>{
       'The database is not up to date. Apply the missing migrations.',
   'La base de données n\'est pas à jour : {name} est introuvable. Appliquez les migrations manquantes.':
       'The database is not up to date: {name} cannot be found. Apply the missing migrations.',
+  // The refusals core/errors.dart says itself (errors_english_test checks
+  // each one has its English): they showed in French in the English app.
+  'Impossible : cet élément est utilisé ailleurs.': 'This can\'t be done: something else still uses it.',
+  'Vous n\'avez pas le droit de faire cela dans cette entreprise.': 'You are not allowed to do that in this business.',
+  'L\'opération n\'a pas pu être effectuée.': 'That could not be done.',
+  'Confirmez votre adresse e-mail avant de vous connecter.': 'Confirm your email address before signing in.',
   'Cet enregistrement existe déjà.':
       'This record already exists.',
   'Cette adresse n\'a pas encore de compte. Choisissez « Créer un compte ».':
@@ -5764,18 +5862,32 @@ const enStrings = <String, String>{
       'Warn below this number',
   '{n} jours':
       '{n} days',
+  '1 jour':
+      '1 day',
   'arrivée {date}':
       'arrived {date}',
   '{n} œufs':
       '{n} eggs',
+  '1 œuf':
+      '1 egg',
   'Distribué':
       'Fed out',
-  '{animals} animaux en {herds} groupe(s)':
-      '{animals} animals in {herds} group(s)',
-  '{n} culture(s) en cours':
-      '{n} crop(s) in progress',
+  '1 animal en 1 groupe':
+      '1 animal in 1 group',
+  '1 animal en {herds} groupes':
+      '1 animal in {herds} groups',
+  '{animals} animaux en 1 groupe':
+      '{animals} animals in 1 group',
+  '{animals} animaux en {herds} groupes':
+      '{animals} animals in {herds} groups',
+  '1 culture en cours':
+      '1 crop in progress',
+  '{n} cultures en cours':
+      '{n} crops in progress',
   '{n} kg récoltés cette semaine':
       '{n} kg harvested this week',
+  '1 kg récolté cette semaine':
+      '1 kg harvested this week',
   '{name} — relevé {year}':
       '{name} — statement {year}',
   'Établi le {date}':
@@ -6322,7 +6434,7 @@ const enStrings = <String, String>{
       'Waiting for the customer',
   'Proposer cette heure':
       'Offer this time',
-  'Autre heure proposée. {name} est prévenu.':
+  'Autre heure proposée. On a prévenu {name}.':
       'Another time offered. {name} has been told.',
   '{name} l\'accepte ou annule dans Mes commandes.':
       '{name} accepts it or cancels in My orders.',
@@ -6541,6 +6653,10 @@ const enStrings = <String, String>{
       'An order of “{name}” is on its way or already paid online: deliver or refund it, then delete your account.',
   'Marakaj doit encore verser à « {name} » l\'argent d\'une commande payée par Wave (versement en attente ou en échec) : attendez qu\'il arrive, ou écrivez à l\'aide Marakaj, puis supprimez votre compte.':
       'Marakaj still owes “{name}” the money of an order paid by Wave (payout pending or failed): wait for it to arrive, or write to Marakaj\'s help, then delete your account.',
+  // 192: a card of the business would refuse its own deletion (the plan's
+  // 'event_tickets').
+  'Une carte de « {name} » a des billets payés non remboursés ou un paiement indiqué sans réponse : dans ses « Demandes de billets », touchez « Rembourser », « Payé » ou « Refuser » pour chaque demande, puis supprimez votre compte.':
+      'A card of “{name}” has paid tickets not refunded or a payment given with no answer: in its “Ticket requests”, tap “Refund”, “Paid” or “Refuse” for each request, then delete your account.',
   'Par sécurité, reconnectez-vous avant de supprimer votre compte : la connexion doit dater de moins de 10 minutes.':
       'For your safety, sign in again before deleting your account: the sign-in must be less than 10 minutes old.',
   'Nous n\'avons pas pu arrêter l\'abonnement de « {name} » : rien n\'a été supprimé. Réessayez dans un moment ou écrivez à l\'aide.':
@@ -8307,8 +8423,10 @@ const enStrings = <String, String>{
       '{amount} short',
   'La clôture de caisse arrive avec la prochaine mise à jour du serveur. Vos ventes, elles, sont bien enregistrées.':
       'Closing the till comes with the next server update. Your sales are recorded as usual.',
-  'Comptez les espèces dans la caisse, sans regarder les ventes. Marakaj compare ensuite avec ce qui est attendu : le fonds de caisse, plus les ventes en espèces du jour, moins les retours.':
-      'Count the cash in the till without looking at the sales. Marakaj then compares it with what is expected: the opening float, plus the day’s cash sales, minus returns.',
+  'Comptez les espèces dans la caisse, sans regarder les ventes. Marakaj compare ensuite avec ce qui est attendu : le fonds de caisse, plus les ventes en espèces du jour, moins les retours, avec les autres entrées et sorties d\'espèces (dépenses, remboursements, dépôts).':
+      'Count the cash in the till without looking at the sales. Marakaj then compares it with what is expected: the opening float, plus the day’s cash sales, minus returns, with the other cash coming in and going out (expenses, repayments, deposits).',
+  'Autres entrées et sorties d\'espèces':
+      'Other cash in and out',
   'Espèces comptées dans la caisse':
       'Cash counted in the till',
   'Fonds de caisse du matin (facultatif)':
@@ -8667,6 +8785,8 @@ const enStrings = <String, String>{
       'Products',
   '{n} vivants':
       '{n} alive',
+  '1 vivant':
+      '1 alive',
   '{price} / tête':
       '{price} / head',
   '{price} le lot':
@@ -8675,8 +8795,12 @@ const enStrings = <String, String>{
       'No animals left',
   '{group} · {n} vivants':
       '{group} · {n} alive',
+  '{group} · 1 vivant':
+      '{group} · 1 alive',
   '{group} · {n} têtes':
       '{group} · {n} head',
+  '{group} · 1 tête':
+      '{group} · 1 head',
   'Prix par tête':
       'Price per head',
   'Prix total':
@@ -8787,6 +8911,9 @@ const enStrings = <String, String>{
       'Delete this card?',
   'Son adresse ne mènera plus nulle part, et les réponses des invités seront effacées.':
       'Its address will lead nowhere, and the guests’ answers will be erased.',
+  // 192: a card that sold tickets takes them with it.
+  'Les demandes de billets, les billets et leur journal seront effacés aussi ; l’argent reste dans vos comptes.':
+      'The ticket requests, the tickets and their journal will be erased too; the money stays in your books.',
   'Cette carte n’existe plus.':
       'This card no longer exists.',
   'Le lien à envoyer aux invités : la carte est publiée.':
@@ -8937,6 +9064,12 @@ const enStrings = <String, String>{
       'Hello {name}, a little reminder: “{title}” is{when}{place}. See you very soon!',
   'Demain : « {title} » — {yes} invités ont dit oui ({people} personnes). Rappelez-les depuis Invités.':
       'Tomorrow: “{title}” — {yes} guests said yes ({people} people). Remind them from Guests.',
+  'Demain : « {title} » — 1 invité a dit oui (1 personne). Rappelez-le depuis Invités.':
+      'Tomorrow: “{title}” — 1 guest said yes (1 person). Remind them from Guests.',
+  'Demain : « {title} » — 1 invité a dit oui ({people} personnes). Rappelez-le depuis Invités.':
+      'Tomorrow: “{title}” — 1 guest said yes ({people} people). Remind them from Guests.',
+  'Demain : « {title} » — {yes} invités ont dit oui (1 personne). Rappelez-les depuis Invités.':
+      'Tomorrow: “{title}” — {yes} guests said yes (1 person). Remind them from Guests.',
   'Modèle Premium : passer à Marakaj Pro':
       'Premium design: go Marakaj Pro',
   'Ce modèle fait partie de Marakaj Pro. Ouvrez Compte › Marakaj Pro.':
@@ -9103,6 +9236,8 @@ const enStrings = <String, String>{
       'Places held until {date}',
   '{n} billets gardés sur ce téléphone.':
       '{n} tickets kept on this phone.',
+  '1 billet gardé sur ce téléphone.':
+      '1 ticket kept on this phone.',
   'Scans envoyés.':
       'Scans sent.',
   'Scans envoyés. {n} billet(s) étaient déjà utilisés ailleurs.':
@@ -9127,8 +9262,16 @@ const enStrings = <String, String>{
       'No signal in the hall?',
   'Téléchargez la liste des billets avant l’ouverture : le téléphone contrôle alors seul.':
       'Download the ticket list before opening: the phone then checks on its own.',
-  '{n} billets sur ce téléphone · {in} entrés · liste du {date}':
-      '{n} tickets on this phone · {in} in · list from {date}',
+  '1 billet sur ce téléphone':
+      '1 ticket on this phone',
+  '{n} billets sur ce téléphone':
+      '{n} tickets on this phone',
+  '1 entré':
+      '1 in',
+  '{in} entrés':
+      '{in} in',
+  'liste du {date}':
+      'list from {date}',
   'Télécharger la liste':
       'Download the list',
   'Mettre à jour la liste':
@@ -9195,8 +9338,10 @@ const enStrings = <String, String>{
       'In',
   'Par type':
       'By type',
-  '{sold} vendus{cap} · {in} entrés':
-      '{sold} sold{cap} · {in} in',
+  '1 vendu{cap}':
+      '1 sold{cap}',
+  '{sold} vendus{cap}':
+      '{sold} sold{cap}',
   'Par personne':
       'By person',
   'Personne n’a encore validé ni scanné.':
@@ -9253,6 +9398,13 @@ const enStrings = <String, String>{
       'Refunded: tickets cancelled.',
   'Rembourser':
       'Refund',
+  // 192's refusals, said by the server when a card is deleted while
+  // something on it is still owed: paid tickets not refunded, or a payment
+  // a buyer gave that nobody has answered (said here through describeError).
+  'Des billets payés ne sont pas remboursés : dans « Demandes de billets », touchez « Rembourser » pour chacun, puis supprimez la carte.':
+      'Some paid tickets are not refunded: in “Ticket requests”, tap “Refund” for each, then delete the card.',
+  'Des acheteurs ont indiqué un paiement que vous n\'avez ni validé ni refusé : dans « Demandes de billets », touchez « Payé » ou « Refuser » pour chaque demande, puis supprimez la carte.':
+      'Some buyers gave a payment you have neither confirmed nor refused: in “Ticket requests”, tap “Paid” or “Refuse” for each request, then delete the card.',
   'Contrôle':
       'Door check',
   'Lecture':
@@ -9379,6 +9531,8 @@ const enStrings = <String, String>{
   'Personnes attendues': 'People expected',
   'Ouvertures des quatorze derniers jours': 'Openings over the last fourteen days',
   '{yes} oui · {no} non · {words} mots. Une personne compte une fois par jour ; les aperçus de liens ne comptent pas.': '{yes} yes · {no} no · {words} notes. A person counts once a day; link previews do not count.',
+  '{yes} oui · {no} non · 1 mot. Une personne compte une fois par jour ; les aperçus de liens ne comptent pas.':
+      '{yes} yes · {no} no · 1 note. A person counts once a day; link previews do not count.',
   'Les ouvertures se comptent une fois la carte publiée.': 'Openings are counted once the card is published.',
   'Photo sur la rue': 'Picture on the street',
   'Photo sur la rue enregistrée': 'Picture on the street saved',
@@ -9574,4 +9728,14 @@ const enStrings = <String, String>{
       'ERROR 404',
   'Erreur 404 — cette vitrine n\'existe pas, ou n\'est pas ouverte.':
       'Error 404 — this shop window does not exist, or is not open.',
+  'Code actuel':
+      'Current code',
+  'Nouveau code':
+      'New code',
+  'Nouveau code, encore':
+      'New code, again',
+  'Code actuel incorrect.':
+      'Wrong current code.',
+  'Choisissez un code moins simple.':
+      'Choose a code that is harder to guess.',
 };

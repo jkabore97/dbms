@@ -161,7 +161,7 @@ void main() {
       expect(street.asked, ['savon']);
       expect(find.text('RÉSULTATS'), findsOneWidget);
       expect(find.text('Savon Citec'), findsOneWidget);
-      expect(find.text('Boutique Awa · 1.2 km'), findsOneWidget);
+      expect(find.text('Boutique Awa · 1,2 km'), findsOneWidget);
       // Out of stock is said on the price line, and the shop still named.
       expect(find.textContaining('Épuisé'), findsOneWidget);
       expect(find.text('Boutique Binta'), findsOneWidget);

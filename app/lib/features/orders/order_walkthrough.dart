@@ -202,7 +202,7 @@ class _OrderWalkthroughState extends State<OrderWalkthrough> {
     return [
       FlowOption('picked_up', context.tr('Remise au client'),
           icon: Icons.storefront_outlined,
-          detail: context.tr('{name} est venu la chercher', {'name': _name})),
+          detail: context.tr('{name} l\'a récupérée', {'name': _name})),
     ];
   }
 
@@ -273,28 +273,29 @@ class _OrderWalkthroughState extends State<OrderWalkthrough> {
     final n = {'name': _name};
     if (_order.awaitsCustomer) {
       return (
-        context.tr('Autre heure proposée. {name} est prévenu.', n),
+        context.tr('Autre heure proposée. On a prévenu {name}.', n),
         context.tr('{name} l\'accepte ou annule dans Mes commandes.', n)
       );
     }
     return switch (_order.status) {
       'refused' => (
           _booking
-              ? context.tr('Réservation refusée. {name} est prévenu.', n)
-              : context.tr('Commande refusée. {name} est prévenu.', n),
+              ? context.tr('Réservation refusée. On a prévenu {name}.', n)
+              : context.tr('Commande refusée. On a prévenu {name}.', n),
           null
         ),
       'accepted' => (
           _booking
-              ? context.tr('Réservation confirmée. {name} est prévenu.', n)
-              : context.tr('Commande acceptée. {name} est prévenu.', n),
+              ? context.tr('Réservation confirmée. On a prévenu {name}.', n)
+              : context.tr('Commande acceptée. On a prévenu {name}.', n),
           _booking ? null : context.tr('Ses articles sont retirés de votre stock.')
         ),
       'ready' => (
-          context.tr('Prête. {name} est prévenu.', n),
+          context.tr('Prête. On a prévenu {name}.', n),
           _order.fulfilment == 'delivery'
               ? context.tr('Les livreurs la voient maintenant. Vous pouvez aussi la livrer vous-même.')
-              : context.tr('Quand {name} vient la chercher, touchez « Remise au client ».', n)
+              // The button under it, by its own words (stageAction).
+              : context.tr('Quand {name} vient la chercher, touchez « Remettre au client ».', n)
         ),
       'in_transit' when _selfDelivering => (
           context.tr('En route : vous livrez {name}.', n),
@@ -527,8 +528,10 @@ class _OrderWalkthroughState extends State<OrderWalkthrough> {
                     ],
                     const SizedBox(height: 8),
                     Text(
-                      context.tr('{n} sur {total} prêts',
-                          {'n': _ticked.length, 'total': _goods.length}),
+                      _ticked.length == 1
+                          ? context.tr('1 sur {total} prêt', {'total': _goods.length})
+                          : context.tr('{n} sur {total} prêts',
+                              {'n': _ticked.length, 'total': _goods.length}),
                       key: const Key('order-pack-count'),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.titleMedium,
@@ -641,7 +644,7 @@ class _OrderWalkthroughState extends State<OrderWalkthrough> {
                     context.tr('Ensuite'),
                     _order.fulfilment == 'delivery'
                         ? context.tr('Proposée aux livreurs')
-                        : context.tr('{name} est prévenu de venir', {'name': _name})),
+                        : context.tr('On a dit à {name} de venir', {'name': _name})),
               ],
             OrderStage.finish => [
                 FlowSummaryRow(context.tr('Client'), _name),

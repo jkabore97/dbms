@@ -744,9 +744,14 @@ void main() {
         for (final k in const ['view', 'customise', 'share', 'promote']) {
           expect(find.byKey(Key('vitrine-sheet-$k')), findsOneWidget, reason: k);
         }
-        for (final t in const ['Voir ma vitrine', 'La page que voient vos clients', 'Personnaliser ma vitrine',
-            'Couverture, couleur, phrase, horaires, présentation', 'Partager ma vitrine',
-            'Une image pour un statut, ou le lien', 'Mettre en avant', 'Une place en tête de la rue']) {
+        for (final t in [
+          'Voir ma vitrine',
+          // An association's vitrine is the public's (was « vos clients »).
+          org.isAssociation ? 'La page que voit le public' : 'La page que voient vos clients',
+          'Personnaliser ma vitrine',
+          'Couverture, couleur, phrase, horaires, présentation', 'Partager ma vitrine',
+          'Une image pour un statut, ou le lien', 'Mettre en avant', 'Une place en tête de la rue',
+        ]) {
           expect(find.text(t), findsOneWidget, reason: t);
         }
         expect(find.byIcon(Icons.palette_outlined), findsOneWidget);
@@ -829,9 +834,19 @@ void main() {
           locale: const Locale('en'), checklist: const VitrineChecklist(open: false, published: 0));
       expect(find.text('My vitrine'), findsWidgets, reason: 'the button and the sheet');
       for (final t in const ['See my vitrine', 'Customise my vitrine', 'Share my vitrine',
-          'The page your customers see', 'It is closed: open it, and your customers see it.']) {
+          'The page the public sees', 'It is closed: open it, and the public sees it.']) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
+    });
+
+    testWidgets('an association: the public sees its vitrine, its services fill it (no « clients »)',
+        (tester) async {
+      await openSheet(tester, _club, checklist: const VitrineChecklist(open: false, published: 6));
+      expect(find.text('Votre vitrine n\'est pas encore visible du public'), findsOneWidget);
+      expect(find.text('Elle est fermée : ouvrez-la, et le public la voit.'), findsOneWidget);
+      await openSheet(tester, _club, checklist: const VitrineChecklist(published: 2, minItems: 5));
+      expect(find.text('Encore 3 service(s) sur la vitrine, et elle se montre à tout le monde.'), findsOneWidget);
+      expect(find.textContaining('clients'), findsNothing);
     });
 
     testWidgets('« Personnaliser ma vitrine »: the Vitrine rubrique alone, its dressing, no index', (tester) async {

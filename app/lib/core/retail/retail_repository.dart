@@ -399,7 +399,7 @@ class RetailRepository {
     var query = client.from('products').select(columns).eq('org_id', orgId);
     if (activeOnly) query = query.eq('is_active', true);
 
-    final rows = await query.order('name');
+    final rows = await query.order('name', ascending: true);
     return (rows as List)
         .map((r) => Product.fromRow(Map<String, dynamic>.from(r as Map)))
         .toList();
@@ -530,6 +530,18 @@ class RetailRepository {
         'p_customer_name': customerName,
     });
     _onQueued?.call();
+  }
+
+  /// A farm's paid sale, sent or kept: its money on the phone, for the
+  /// home's « Reçu » ([LocalDb.noteTakings]). Nothing without a phone.
+  Future<void> noteTakings({
+    required String orgId,
+    required String clientUuid,
+    required double amount,
+    required String method,
+  }) async {
+    await _outbox?.noteTakings(
+        orgId: orgId, clientUuid: clientUuid, amount: amount, method: method);
   }
 
   // ----------------------------------------------------------------
@@ -929,7 +941,7 @@ class RetailRepository {
         .from('org_currency_rates')
         .select('currency, rate')
         .eq('org_id', orgId)
-        .order('currency');
+        .order('currency', ascending: true);
     return (rows as List)
         .map((r) => CurrencyRate.fromRow(Map<String, dynamic>.from(r as Map)))
         .toList();

@@ -259,6 +259,12 @@ String _adRibbon(BuildContext context, StatusCard card,
 
 /// Text set as large as it fits its box — its width, its lines and, when
 /// the box is bounded, its height: a name of four letters or of forty.
+///
+/// It wraps only between words: a word too wide for a line is split by
+/// Flutter at any letter, and the whole would still « fit » — the poster
+/// set « Alimentation Le Baobab » as « Alimentati / on Le / Baobab ». So
+/// each word must fit a line on its own before a size is taken (down to
+/// [min], where a word longer than any line has no other way).
 class _FitText extends StatelessWidget {
   const _FitText(
     this.text, {
@@ -279,7 +285,23 @@ class _FitText extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = DefaultTextStyle.of(context).style.merge(style);
+    final words = [for (final m in _word.allMatches(text)) m[0]!];
     return LayoutBuilder(builder: (context, box) {
+      bool wordsFit(double size) {
+        for (final w in words) {
+          final tp = TextPainter(
+            text: TextSpan(text: w, style: base.copyWith(fontSize: size)),
+            maxLines: 1,
+            textDirection: TextDirection.ltr,
+            textScaler: TextScaler.noScaling,
+          )..layout();
+          final fits = tp.width <= box.maxWidth + 0.5;
+          tp.dispose();
+          if (!fits) return false;
+        }
+        return true;
+      }
+
       var size = max;
       while (size > min) {
         final tp = TextPainter(
@@ -293,7 +315,7 @@ class _FitText extends StatelessWidget {
             tp.width <= box.maxWidth + 0.5 &&
             (!box.hasBoundedHeight || tp.height <= box.maxHeight);
         tp.dispose();
-        if (fits) break;
+        if (fits && wordsFit(size)) break;
         size -= 4;
       }
       return Text(
@@ -306,6 +328,9 @@ class _FitText extends StatelessWidget {
     });
   }
 }
+
+/// A word: what lies between spaces.
+final _word = RegExp(r'\S+');
 
 Widget _photo(Uint8List bytes) =>
     Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true);

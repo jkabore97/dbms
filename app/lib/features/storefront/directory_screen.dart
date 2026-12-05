@@ -1212,7 +1212,7 @@ class _HitTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final money = moneyFormat(hit.currency);
-    final distance = distanceLabel(hit.distanceKm);
+    final distance = distanceLabel(hit.distanceKm, language: context.trLanguage);
     final shopLine = distance == null ? hit.shopName : context.tr('{shopName} · {distance}', {'shopName': hit.shopName, 'distance': distance});
     // One button to a screen reader, read in the order a sighted shopper
     // reads it: the article, its price, whether there is any, the shop.
@@ -1427,7 +1427,7 @@ class _ShopTile extends StatelessWidget {
     final line = (entry.address ?? '').trim().isNotEmpty
         ? entry.address!.trim()
         : (entry.blurb ?? '').trim();
-    final distance = distanceLabel(entry.distanceKm);
+    final distance = distanceLabel(entry.distanceKm, language: context.trLanguage);
     final second = line.isNotEmpty
         ? line
         : (located && !entry.hasLocation

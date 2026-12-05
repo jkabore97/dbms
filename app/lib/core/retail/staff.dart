@@ -260,7 +260,7 @@ class StaffRepository {
     Future<List> read(String columns) async {
       var query = client.from('employees').select(columns).eq('org_id', orgId);
       if (activeOnly) query = query.eq('is_active', true);
-      return await query.order('full_name') as List;
+      return await query.order('full_name', ascending: true) as List;
     }
 
     const columns = 'id, full_name, kind, hourly_rate, salary, role_title, '
