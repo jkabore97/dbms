@@ -354,8 +354,14 @@ class _LivestockScreenState extends State<LivestockScreen>
                       const SizedBox(height: 4),
                       Text(
                         cycle.isOverdue
-                            ? context.tr('À récolter depuis {n} jours', {'n': -cycle.daysToHarvest!})
-                            : context.tr('Récolte dans {n} jours', {'n': cycle.daysToHarvest}),
+                            ? (cycle.daysToHarvest == -1
+                                ? context.tr('À récolter depuis 1 jour')
+                                : context.tr('À récolter depuis {n} jours', {'n': -cycle.daysToHarvest!}))
+                            : switch (cycle.daysToHarvest) {
+                                0 => context.tr('Récolte aujourd\'hui'),
+                                1 => context.tr('Récolte dans 1 jour'),
+                                _ => context.tr('Récolte dans {n} jours', {'n': cycle.daysToHarvest}),
+                              },
                         style: theme.textTheme.bodySmall?.copyWith(
                           fontWeight: cycle.isOverdue
                               ? FontWeight.bold

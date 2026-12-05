@@ -473,11 +473,15 @@ class _AddAnimalsFlowState extends State<_AddAnimalsFlow> {
       ),
       onSave: _record,
       done: (_) => FlowDone(
-        message: context.tr('{n} {species} ajoutés · {name}', {
-          'n': _heads,
-          'species': _speciesLabel,
-          'name': _name.text.trim(),
-        }),
+        // Counted in birds or heads, whose words agree whatever the species
+        // (« 30 Poules pondeuses ajoutés », « 1 Chèvres ajoutés » were said).
+        message: _poultry
+            ? (_heads == 1
+                ? context.tr('1 oiseau ajouté · {name}', {'name': _name.text.trim()})
+                : context.tr('{n} oiseaux ajoutés · {name}', {'n': _heads, 'name': _name.text.trim()}))
+            : (_heads == 1
+                ? context.tr('1 tête ajoutée · {name}', {'name': _name.text.trim()})
+                : context.tr('{n} têtes ajoutées · {name}', {'n': _heads, 'name': _name.text.trim()})),
         details: _price > 0
             ? Text(
                 context.tr('{amount} comptés en dépense « Achat d\'animaux ».',
@@ -793,8 +797,8 @@ class _EventFlowState extends State<_EventFlow> {
                           detail: g.alive == null
                               ? null
                               : (g.isFlock
-                                  ? context.tr('{n} oiseaux', {'n': g.alive})
-                                  : context.tr('{n} têtes', {'n': g.alive}))),
+                                  ? (g.alive == 1 ? context.tr('1 oiseau') : context.tr('{n} oiseaux', {'n': g.alive}))
+                                  : (g.alive == 1 ? context.tr('1 tête') : context.tr('{n} têtes', {'n': g.alive})))),
                   ],
                   value: _groupId,
                   onChanged: (v) => setState(() {
@@ -841,8 +845,12 @@ class _EventFlowState extends State<_EventFlow> {
           help: group?.alive == null || !_counts
               ? null
               : (group!.isFlock
-                  ? context.tr('{n} oiseaux au dernier point', {'n': group.alive})
-                  : context.tr('{n} têtes aujourd\'hui', {'n': group.alive})),
+                  ? (group.alive == 1
+                      ? context.tr('1 oiseau au dernier point')
+                      : context.tr('{n} oiseaux au dernier point', {'n': group.alive}))
+                  : (group.alive == 1
+                      ? context.tr('1 tête aujourd\'hui')
+                      : context.tr('{n} têtes aujourd\'hui', {'n': group.alive}))),
           isValid: () => _qty > 0 && !(_tooMany && !_isFlock),
           builder: (_) => Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

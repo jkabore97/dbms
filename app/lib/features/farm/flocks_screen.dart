@@ -185,7 +185,7 @@ class _FlocksScreenState extends State<FlocksScreen> {
           AttentionItem(
             id: f.id,
             label: f.batchCode,
-            detail: context.tr('{alive} vivants', {'alive': f.alive}),
+            detail: f.alive == 1 ? context.tr('1 vivant') : context.tr('{alive} vivants', {'alive': f.alive}),
             actionLabel: _canWrite ? context.tr('Saisir') : null,
             onAction: _canWrite ? () => _record(f) : null,
           ),
@@ -310,7 +310,7 @@ class _FlockCard extends StatelessWidget {
                       Text(
                         [
                           if (flock.breed != null) flock.breed!,
-                          context.tr('{n} jours', {'n': flock.ageDays}),
+                          flock.ageDays == 1 ? context.tr('1 jour') : context.tr('{n} jours', {'n': flock.ageDays}),
                           context.tr('arrivée {date}', {'date': DateFormat('d MMM y', intlLocale()).format(flock.arrivedOn)}),
                         ].join(' · '),
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -362,7 +362,7 @@ class _FlockCard extends StatelessWidget {
                   child: _Stat(
                     label: context.tr('Ponte (7 j)'),
                     value: flock.layRateLabel,
-                    hint: context.tr('{n} œufs', {'n': flock.eggs7d}),
+                    hint: flock.eggs7d == 1 ? context.tr('1 œuf') : context.tr('{n} œufs', {'n': flock.eggs7d}),
                   ),
                 ),
                 Expanded(

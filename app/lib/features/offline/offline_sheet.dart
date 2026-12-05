@@ -208,8 +208,10 @@ class _OfflineSheetState extends State<OfflineSheet> {
                           subtitle: step == OfflineStep.app &&
                                   _current == step &&
                                   _files != null
-                              ? Text(context.tr('{done} fichiers sur {total}',
-                                  {'done': _files!.$1, 'total': _files!.$2}))
+                              ? Text(_files!.$1 == 1
+                                  ? context.tr('1 fichier sur {total}', {'total': _files!.$2})
+                                  : context.tr('{done} fichiers sur {total}',
+                                      {'done': _files!.$1, 'total': _files!.$2}))
                               : null,
                         ),
                   ],

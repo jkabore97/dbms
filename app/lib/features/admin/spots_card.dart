@@ -397,7 +397,7 @@ class _SpotRow extends StatelessWidget {
             if (running) ...[
               const SizedBox(height: 6),
               Text(
-                context.tr('{seen} vues · {opened} ouvertures · {added} au panier · {ordered} commandes', {'seen': spot.seen, 'opened': spot.opened, 'added': spot.added, 'ordered': spot.ordered}),
+                spotStats(context, spot.seen, spot.opened, spot.added, spot.ordered),
                 style: theme.textTheme.bodySmall
                     ?.copyWith(fontWeight: FontWeight.w600),
               ),
@@ -1582,3 +1582,12 @@ class _SpotSheetBodyState extends State<_SpotSheetBody> {
     ];
   }
 }
+
+/// A spot's numbers, each with its own word: « 1 vue · 3 ouvertures · 0 au
+/// panier · 1 commande » (it read « 1 vues », « 1 commandes »).
+String spotStats(BuildContext context, int seen, int opened, int added, int ordered) => [
+      seen == 1 ? context.tr('1 vue') : context.tr('{n} vues', {'n': seen}),
+      opened == 1 ? context.tr('1 ouverture') : context.tr('{n} ouvertures', {'n': opened}),
+      context.tr('{n} au panier', {'n': added}),
+      ordered == 1 ? context.tr('1 commande') : context.tr('{n} commandes', {'n': ordered}),
+    ].join(' · ');
