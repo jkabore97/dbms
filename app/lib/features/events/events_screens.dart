@@ -1683,8 +1683,11 @@ class EventDashboard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             published
-                ? context.tr('{yes} oui · {no} non · {words} mots. Une personne compte une fois par jour ; les aperçus de liens ne comptent pas.',
-                    {'yes': stats.yes, 'no': stats.no, 'words': stats.words})
+                ? (stats.words == 1
+                    ? context.tr('{yes} oui · {no} non · 1 mot. Une personne compte une fois par jour ; les aperçus de liens ne comptent pas.',
+                        {'yes': stats.yes, 'no': stats.no})
+                    : context.tr('{yes} oui · {no} non · {words} mots. Une personne compte une fois par jour ; les aperçus de liens ne comptent pas.',
+                        {'yes': stats.yes, 'no': stats.no, 'words': stats.words}))
                 : context.tr('Les ouvertures se comptent une fois la carte publiée.'),
             style: theme.textTheme.bodySmall,
           ),

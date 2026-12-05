@@ -1335,9 +1335,7 @@ class _SaleFlowState extends State<SaleFlow> {
               Text(
                 empty
                     ? context.tr('Plus d\'animaux')
-                    : a.isFlock
-                        ? context.tr('{n} vivants', {'n': stockQty(left)})
-                        : context.tr('{n} têtes', {'n': stockQty(left)}),
+                    : animalsLeft(context, left, flock: a.isFlock),
                 style: theme.textTheme.bodySmall?.copyWith(
                     color: empty
                         ? theme.colorScheme.error
@@ -1518,13 +1516,7 @@ class _SaleFlowState extends State<SaleFlow> {
           if (a != null) ...[
             Text(
                 // The group's name once: not again when the line bears it.
-                l.name == a.label
-                    ? (a.isFlock
-                        ? context.tr('{n} vivants', {'n': stockQty(_animalsLeft(a))})
-                        : context.tr('{n} têtes', {'n': stockQty(_animalsLeft(a))}))
-                    : a.isFlock
-                        ? context.tr('{group} · {n} vivants', {'group': a.label, 'n': stockQty(_animalsLeft(a))})
-                        : context.tr('{group} · {n} têtes', {'group': a.label, 'n': stockQty(_animalsLeft(a))}),
+                animalsLeft(context, _animalsLeft(a), flock: a.isFlock, group: l.name == a.label ? null : a.label),
                 style: theme.textTheme.bodyMedium
                     ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
             const SizedBox(height: 8),
@@ -1978,4 +1970,21 @@ class _WavePaymentSheetState extends State<WavePaymentSheet> {
       ],
     );
   }
+}
+
+/// What a group of animals has left to sell: « 1 tête », « 12 têtes », « 1
+/// vivant » for a flock, after the group's name when the line does not bear
+/// it (« Chèvres · 1 tête »). The last animal read « 1 têtes ».
+String animalsLeft(BuildContext context, double left, {required bool flock, String? group}) {
+  final n = stockQty(left);
+  final one = n == '1';
+  final args = {'n': n, 'group': group ?? ''};
+  if (group == null) {
+    return flock
+        ? (one ? context.tr('1 vivant') : context.tr('{n} vivants', args))
+        : (one ? context.tr('1 tête') : context.tr('{n} têtes', args));
+  }
+  return flock
+      ? (one ? context.tr('{group} · 1 vivant', args) : context.tr('{group} · {n} vivants', args))
+      : (one ? context.tr('{group} · 1 tête', args) : context.tr('{group} · {n} têtes', args));
 }

@@ -527,8 +527,10 @@ class _OrderWalkthroughState extends State<OrderWalkthrough> {
                     ],
                     const SizedBox(height: 8),
                     Text(
-                      context.tr('{n} sur {total} prêts',
-                          {'n': _ticked.length, 'total': _goods.length}),
+                      _ticked.length == 1
+                          ? context.tr('1 sur {total} prêt', {'total': _goods.length})
+                          : context.tr('{n} sur {total} prêts',
+                              {'n': _ticked.length, 'total': _goods.length}),
                       key: const Key('order-pack-count'),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.titleMedium,

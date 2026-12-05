@@ -40,7 +40,8 @@ void main() {
     expect(tester.widget<Text>(find.byKey(const Key('dash-views'))).data, '42');
     expect(tester.widget<Text>(find.byKey(const Key('dash-shares'))).data, '7');
     expect(tester.widget<Text>(find.byKey(const Key('dash-people'))).data, '23');
-    expect(find.textContaining('9 oui · 2 non · 1 mots'), findsOneWidget);
+    // One note in the singular: it read « 1 mots ».
+    expect(find.textContaining('9 oui · 2 non · 1 mot.'), findsOneWidget);
     final bars = find.descendant(of: find.byKey(const Key('event-dashboard')), matching: find.byType(Container));
     expect(bars, findsNWidgets(14));
     final heights = [for (final e in bars.evaluate()) (e.renderObject! as RenderBox).size.height];

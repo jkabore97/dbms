@@ -283,8 +283,10 @@ class _FarmAnalyticsScreenState extends State<FarmAnalyticsScreen> {
                         Text(f.batchCode,
                             style: const TextStyle(fontWeight: FontWeight.w700)),
                         Text(
-                          context.tr('{alive} vivants sur {started}',
-                              {'alive': f.alive, 'started': f.started}),
+                          f.alive == 1
+                              ? context.tr('1 vivant sur {started}', {'started': f.started})
+                              : context.tr('{alive} vivants sur {started}',
+                                  {'alive': f.alive, 'started': f.started}),
                           style: const TextStyle(color: maraDeep),
                         ),
                       ],
