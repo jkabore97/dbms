@@ -692,45 +692,67 @@ class _ArticleFlowState extends State<ArticleFlow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
-          key: const Key('article-name'),
-          controller: _name,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          style: theme.textTheme.titleLarge,
-          onChanged: (_) => setState(() {}),
-          decoration: InputDecoration(
-            hintText: _farm
-                ? context.tr('Œufs frais, poulets de chair…')
-                : context.tr('Sucre 1kg'),
-            border: const OutlineInputBorder(),
+        // The field and what the shelf already has under it are two nodes of
+        // their own in the semantics tree, always. With the web's semantics
+        // on (a screen reader), a single hint merged into the node that held
+        // the field: that node turned into a button named « Lait en poudre »,
+        // the page built it anew, and the field it held lost the keyboard —
+        // the name emptied, letter after letter, when the field had been that
+        // node itself. Nothing merges into their parent now: it stays as it
+        // was while hints come and go.
+        Semantics(
+          key: const Key('article-name-node'),
+          container: true,
+          child: TextField(
+            key: const Key('article-name'),
+            controller: _name,
+            autofocus: true,
+            textCapitalization: TextCapitalization.sentences,
+            style: theme.textTheme.titleLarge,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: _farm
+                  ? context.tr('Œufs frais, poulets de chair…')
+                  : context.tr('Sucre 1kg'),
+              border: const OutlineInputBorder(),
+            ),
           ),
         ),
-        if (existing != null) ...[
-          const SizedBox(height: 12),
-          Container(
-            key: const Key('article-known'),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Text(context.tr(
-                'Déjà dans vos {things} : {n} en stock. On ajoute à son stock.',
-                {
-                  'things': _farm ? context.tr('produits') : context.tr('articles'),
-                  'n': stockQty(existing.quantity),
-                })),
+        Semantics(
+          key: const Key('article-name-hints'),
+          container: true,
+          explicitChildNodes: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (existing != null) ...[
+                const SizedBox(height: 12),
+                Container(
+                  key: const Key('article-known'),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(context.tr(
+                      'Déjà dans vos {things} : {n} en stock. On ajoute à son stock.',
+                      {
+                        'things': _farm ? context.tr('produits') : context.tr('articles'),
+                        'n': stockQty(existing.quantity),
+                      })),
+                ),
+              ],
+              for (final p in like)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.inventory_2_outlined),
+                  title: Text(p.name),
+                  subtitle: Text(context.tr('{n} en stock', {'n': stockQty(p.quantity)})),
+                  onTap: () => setState(() => _name.text = p.name),
+                ),
+            ],
           ),
-        ],
-        for (final p in like)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.inventory_2_outlined),
-            title: Text(p.name),
-            subtitle: Text(context.tr('{n} en stock', {'n': stockQty(p.quantity)})),
-            onTap: () => setState(() => _name.text = p.name),
-          ),
+        ),
       ],
     );
   }
