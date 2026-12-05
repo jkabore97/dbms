@@ -954,7 +954,8 @@ void main() {
         }), lang: lang));
         if (lang == 'fr') {
           expect(out, [
-            'Nouvelle commande de Awa : 12 000 FCFA + livraison 1 500 FCFA',
+            // French elides « de » before a vowel (« d'Awa »), with the phrase's own apostrophe
+            'Nouvelle commande d\'Awa : 12 000 FCFA + livraison 1 500 FCFA',
             'Nouvelle commande de Léa : 12,50 EUR',
             'Nouvelle livraison près de vous : Maison Élégance (4,10 EUR)',
             'Le Comptoir confirme avoir reçu l\'argent de la livraison pour Awa : 10 000 FCFA.',
