@@ -1824,7 +1824,8 @@ class AccountDeletionPlan {
   final String? blocked;
 
   /// The refusal's code (platform, own_order, delivering, business_order,
-  /// payout) and the business it names, for the reader's language.
+  /// payout, event_tickets — 192) and the business it names, for the
+  /// reader's language.
   final String? blockedCode;
   final String? blockedShop;
 
