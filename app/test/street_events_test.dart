@@ -156,6 +156,33 @@ void main() {
     expect(find.byKey(const Key('event-vitrine-book')), findsNothing);
   });
 
+  testWidgets('the last place of a ticket is « 1 place », in the singular', (tester) async {
+    final last = StreetEvent.fromJson({
+      'slug': 'concert-fatim-ab12',
+      'title': 'Concert Fatim',
+      'kind': 'concert',
+      'starts_at': DateTime(2026, 11, 5, 20).toUtc().toIso8601String(),
+      'date_fr': 'jeudi 5 novembre à 20 h',
+      'tickets': true,
+      'from_price': 2000,
+      'currency': 'XOF',
+      'offer': {
+        'open': true,
+        'types': [
+          {'name': 'Standard', 'price': 2000, 'left': 1},
+          {'name': 'VIP', 'price': 10000, 'left': 3},
+        ],
+      },
+    });
+    await _pump(
+      tester,
+      EventVitrineScreen(storefront: _Street(const [], one: last), capture: CaptureRepository(null, db: db), first: last, now: () => _now),
+    );
+    expect(find.text('1 place'), findsOneWidget);
+    expect(find.text('3 places'), findsOneWidget);
+    expect(find.text('1 places'), findsNothing);
+  });
+
   testWidgets('165: a sponsored event says so on the street', (tester) async {
     final sponsored = StreetEvent.fromJson({
       'slug': 'gala-ab12', 'title': 'Gala', 'kind': 'gala', 'starts_at': DateTime(2026, 11, 9, 20).toUtc().toIso8601String(),

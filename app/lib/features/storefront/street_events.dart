@@ -414,7 +414,9 @@ class _EventVitrineScreenState extends State<EventVitrineScreen> {
                     ? ''
                     : t.left == 0
                         ? context.tr('Complet')
-                        : context.tr('{n} places', {'n': t.left}),
+                        : t.left == 1
+                            ? context.tr('1 place')
+                            : context.tr('{n} places', {'n': t.left}),
                 style: const TextStyle(color: ShopStyle.mist),
               ),
             ]),
