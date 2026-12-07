@@ -2,16 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:kaj_app/core/auth/models.dart';
+import 'package:kaj_app/core/errors.dart';
 import 'package:kaj_app/core/events/events_repository.dart';
 import 'package:kaj_app/core/events/tickets_repository.dart';
+import 'package:kaj_app/core/l10n/tr.dart';
 import 'package:kaj_app/features/events/events_screens.dart';
 import 'package:kaj_app/features/events/tickets_screens.dart';
 import 'package:kaj_app/l10n/strings.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 
 /// 161, part 1 in the app: the card's « Billetterie » for a business that
 /// may sell, the sale laid out (types, where to pay, on), the requests
 /// validated or refused with the buyer written to on WhatsApp, and the
 /// door — online, then with no signal from the list kept on the phone.
+/// 192: deleting a card that sold tickets says what goes with it, and the
+/// server's refusals of that deletion read in English too.
 const _ticket = '0c0ffee0-0000-4000-8000-000000000001';
 const _ticket2 = '0c0ffee0-0000-4000-8000-000000000002';
 
@@ -120,12 +125,12 @@ final _event = EventSummary(
 
 const _org = OrgSummary(id: 'o1', name: 'Awa Événements', slug: 'awa-evenements', profile: 'events', roles: ['owner'], plan: 'pro');
 
-Future<void> _pump(WidgetTester tester, Widget home) async {
+Future<void> _pump(WidgetTester tester, Widget home, {Locale locale = const Locale('fr')}) async {
   tester.view.physicalSize = const Size(420, 900);
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
-    locale: const Locale('fr'),
+    locale: locale,
     localizationsDelegates: Strings.localizationsDelegates,
     supportedLocales: Strings.supportedLocales,
     home: home,
@@ -146,6 +151,49 @@ void main() {
     expect(TicketsRepository.ticketIdFrom(_ticket), isNull);
     expect(EventsRepository.passIdFrom('https://marakaj.com/e/x/billet/$_ticket'), isNull,
         reason: 'a ticket is never taken for a guest pass');
+  });
+
+  testWidgets('192: deleting a card that sold tickets says its requests, tickets and journal go too; one that sold none, no word of it',
+      (tester) async {
+    final t = _Tickets();
+    await _pump(tester, EventScreen(events: _Events(t), org: _org, eventId: 'e1'));
+    await tester.tap(find.byKey(const Key('event-delete')));
+    await tester.pumpAndSettle();
+    expect(find.text('Supprimer cette carte ?'), findsOneWidget);
+    expect(find.text('Son adresse ne mènera plus nulle part, et les réponses des invités seront effacées.'), findsOneWidget);
+    expect(find.byKey(const Key('event-delete-tickets')), findsNothing, reason: 'no request on this card');
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    // one request, refunded since: its buyer, its tickets and its journal still go with the card
+    t.reqs.add(TicketRequest(
+        id: 'r1', ref: 'MK-1A2B3', name: 'Tanti Rose', whatsapp: '+22670000000', status: 'refunded', total: 10000,
+        currency: 'XOF', holdUntil: DateTime(2027, 6, 1), createdAt: DateTime(2027, 5, 30)));
+    await tester.tap(find.byKey(const Key('event-delete')));
+    await tester.pumpAndSettle();
+    expect(find.text('Les demandes de billets, les billets et leur journal seront effacés aussi ; l’argent reste dans vos comptes.'),
+        findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    await _pump(tester, EventScreen(key: const Key('en'), events: _Events(t), org: _org, eventId: 'e1'), locale: const Locale('en'));
+    await tester.tap(find.byKey(const Key('event-delete')));
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this card?'), findsOneWidget);
+    expect(find.text('The ticket requests, the tickets and their journal will be erased too; the money stays in your books.'),
+        findsOneWidget);
+  });
+
+  test('192: the server\'s refusals of a card\'s deletion are said in English too', () {
+    final before = trCurrent;
+    addTearDown(() => trCurrent = before);
+    const paid = 'Des billets payés ne sont pas remboursés : dans « Demandes de billets », touchez « Rembourser » pour chacun, puis supprimez la carte.';
+    const given = 'Des acheteurs ont indiqué un paiement que vous n\'avez ni validé ni refusé : dans « Demandes de billets », touchez « Payé » ou « Refuser » pour chaque demande, puis supprimez la carte.';
+    trCurrent = 'en';
+    expect(describeError(const PostgrestException(message: paid, code: 'P0001')),
+        'Some paid tickets are not refunded: in “Ticket requests”, tap “Refund” for each, then delete the card.');
+    expect(describeError(const PostgrestException(message: given, code: 'P0001')),
+        'Some buyers gave a payment you have neither confirmed nor refused: in “Ticket requests”, tap “Paid” or “Refuse” for each request, then delete the card.');
+    trCurrent = 'fr';
+    expect(describeError(const PostgrestException(message: given, code: 'P0001')), given);
   });
 
   testWidgets('the card shows « Billetterie » only to a business that may sell', (tester) async {

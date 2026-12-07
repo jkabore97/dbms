@@ -456,6 +456,11 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f database/tests/test_batch191.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f database/tests/test_batch191.sql
 
+      - name: Batch 192 — a card that sold tickets is deleted once nothing is owed (refused while paid tickets are not refunded)
+        env:
+          PGPASSWORD: postgres
+        run: psql -h localhost -U postgres -v ON_ERROR_STOP=1 -f database/tests/test_batch192.sql
+
       # The bell: the right people hear the right events and nobody else,
       # a threshold rings on the crossing rather than on every sale below
       # it, and the neighbour hears nothing at all.

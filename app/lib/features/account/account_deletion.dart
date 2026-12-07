@@ -92,6 +92,8 @@ String deletionBlockedText(BuildContext context, AccountDeletionPlan p) => switc
       'delivering' => context.tr('Une livraison est en cours : terminez-la, puis supprimez votre compte.'),
       'business_order' => context.tr('Une commande de « {name} » est en route ou déjà payée en ligne : livrez-la ou remboursez-la, puis supprimez votre compte.', {'name': p.blockedShop ?? ''}),
       'payout' => context.tr('Marakaj doit encore verser à « {name} » l\'argent d\'une commande payée par Wave (versement en attente ou en échec) : attendez qu\'il arrive, ou écrivez à l\'aide Marakaj, puis supprimez votre compte.', {'name': p.blockedShop ?? ''}),
+      // 192: a card of that business would refuse its own deletion.
+      'event_tickets' => context.tr('Une carte de « {name} » a des billets payés non remboursés ou un paiement indiqué sans réponse : dans ses « Demandes de billets », touchez « Rembourser », « Payé » ou « Refuser » pour chaque demande, puis supprimez votre compte.', {'name': p.blockedShop ?? ''}),
       _ => context.tr(p.blocked ?? ''),
     };
 
@@ -105,6 +107,8 @@ String accountRefusalText(BuildContext context, AccountRefused e) => switch (e.c
       'delivering' => context.tr('Une livraison est en cours : terminez-la, puis supprimez votre compte.'),
       'business_order' => context.tr('Une commande de « {name} » est en route ou déjà payée en ligne : livrez-la ou remboursez-la, puis supprimez votre compte.', {'name': e.name ?? ''}),
       'payout' => context.tr('Marakaj doit encore verser à « {name} » l\'argent d\'une commande payée par Wave (versement en attente ou en échec) : attendez qu\'il arrive, ou écrivez à l\'aide Marakaj, puis supprimez votre compte.', {'name': e.name ?? ''}),
+      // 192: a card of that business would refuse its own deletion.
+      'event_tickets' => context.tr('Une carte de « {name} » a des billets payés non remboursés ou un paiement indiqué sans réponse : dans ses « Demandes de billets », touchez « Rembourser », « Payé » ou « Refuser » pour chaque demande, puis supprimez votre compte.', {'name': e.name ?? ''}),
       'list_changed' => context.tr('La liste de vos activités a changé : relisez-la avant de supprimer votre compte.'),
       'old_app' => context.tr('Mettez Marakaj à jour : la suppression d\'un compte qui tient une activité se confirme dans la dernière version de l\'application.'),
       _ => context.tr(e.message),

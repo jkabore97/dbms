@@ -7,7 +7,9 @@
 //     one shown, after the typed word;
 //   * a member: nothing of a business goes, said so;
 //   * a refusal (an order on the road, a platform account): said, with
-//     nothing to type — by its code, in the reader's language;
+//     nothing to type — by its code, in the reader's language; 192's
+//     card with tickets still owed ('event_tickets'), from the plan and
+//     from the account Worker;
 //   * review S8: a sign-in older than ten minutes — the server's « reauth »
 //     — is said in French and « Me reconnecter » signs the person out to
 //     sign in again; B1: a subscription Mara could not stop — said, named,
@@ -170,6 +172,40 @@ void main() {
         locale: const Locale('en'));
     expect(find.text('An order of “Boutique Fin” is on its way or already paid online: deliver or refund it, then delete your account.'),
         findsOneWidget);
+  });
+
+  testWidgets('192: a card with tickets still owed refuses the account — by its code, the business named, in English too',
+      (tester) async {
+    const french = 'Une carte de « Awa Fêtes » a des billets payés non remboursés ou un paiement indiqué sans réponse : '
+        'dans ses « Demandes de billets », touchez « Rembourser », « Payé » ou « Refuser » pour chaque demande, puis supprimez votre compte.';
+    final plan = AccountDeletionPlan.fromJson({
+      'blocked': 'Une carte de « Awa Fêtes » … (the server\'s French)',
+      'blocked_code': 'event_tickets',
+      'blocked_shop': 'Awa Fêtes',
+      'businesses': [],
+      'leaves': [],
+    });
+    await open(tester, plan, sent: [], out: []);
+    expect(find.text(french), findsOneWidget);
+    await tester.tap(find.text('Compris'));
+    await tester.pumpAndSettle();
+    await open(tester, plan, sent: [], out: [], locale: const Locale('en'));
+    expect(
+        find.text('A card of “Awa Fêtes” has paid tickets not refunded or a payment given with no answer: in its “Ticket requests”, '
+            'tap “Refund”, “Paid” or “Refuse” for each request, then delete your account.'),
+        findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    // The account Worker's refusal (its first step, delete_my_account_stops), by the same code.
+    final sent = <List<String>>[];
+    await open(tester, owner, sent: sent, out: [],
+        refuse: AccountRefused('Une carte de « Awa Fêtes » …', code: 'event_tickets', name: 'Awa Fêtes'));
+    await tester.enterText(find.byKey(const Key('delete-word')), 'SUPPRIMER');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('delete-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text(french), findsOneWidget);
+    expect(sent, isEmpty);
   });
 
   testWidgets('S8: an old sign-in — said in French, « Me reconnecter » signs out to sign in again', (tester) async {
