@@ -635,11 +635,14 @@
     if (b.type === 'footer') h += check('share', 'Bouton « Partager la carte » pour vos invités', true);
     if (b.type === 'countdown') h += field('doneText', 'Le jour venu, écrire', 'text', 'C’est aujourd’hui !');
     if (b.type === 'video') h += field('url', 'Lien YouTube', 'url', 'https://youtu.be/…');
-    // the music library (173): a piece free of rights, heard before choosing; or a link of one's own
-    if (b.type === 'music') h += '<p class="ed-lab">Les musiques Marakaj (libres de droits)</p><div class="ed-list ed-tracks">' + S.TRACKS.map(function (x) {
-        return '<div class="ed-list-it' + (p.track === x.id ? ' on' : '') + '"><button type="button" data-listen="' + x.id + '" aria-label="Écouter" style="width:42px">▶</button><span>' + esc(x.name) + '<small>' + esc(x.mood) + '</small></span>' +
-          '<button type="button" data-track="' + x.id + '" style="width:auto;padding:0 10px">' + (p.track === x.id ? 'Choisie ✓' : 'Choisir') + '</button></div>';
-      }).join('') + '</div>' + field('url', 'Ou le lien de votre fichier audio (https)', 'url', 'https://…/chanson.mp3');
+    // the music library (173): a piece free of rights, heard before choosing; or a link of one's own.
+    // By occasion, each group under its heading (Christmas first in its season: S.trackGroups).
+    if (b.type === 'music') h += '<p class="ed-lab">Les musiques Marakaj (libres de droits)</p>' + S.trackGroups().map(function (g) {
+        return '<p class="ed-lab ed-track-group">' + esc(g.name) + '</p><div class="ed-list ed-tracks">' + g.tracks.map(function (x) {
+          return '<div class="ed-list-it' + (p.track === x.id ? ' on' : '') + '"><button type="button" data-listen="' + x.id + '" aria-label="Écouter" style="width:42px">▶</button><span>' + esc(x.name) + '<small>' + esc(x.mood) + '</small></span>' +
+            '<button type="button" data-track="' + x.id + '" style="width:auto;padding:0 10px">' + (p.track === x.id ? 'Choisie ✓' : 'Choisir') + '</button></div>';
+        }).join('') + '</div>';
+      }).join('') + field('url', 'Ou le lien de votre fichier audio (https)', 'url', 'https://…/chanson.mp3');
     if (b.type === 'programme') h += check('showTimes', 'Afficher les horaires', true);
     // « Confirmer ma présence » (183): the guests confirm with Marakaj; only the closing day is the card's
     if (b.type === 'rsvp') h += field('closes', 'Confirmer au plus tard le (facultatif)', 'date', '') +

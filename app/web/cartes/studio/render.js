@@ -610,13 +610,28 @@
   };
   function ytId(u) { var m = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(String(u || '')); return m ? m[1] : ''; }
   S.ytId = ytId;
-  // the music library (173): twelve pieces free of rights (CC0), served by the site
+  // the music library (173): pieces free of rights (CC0 or public domain, cartes/musique/LICENCES.md),
+  // served by the site — twelve for any occasion, then (the owner: « Please add Christmas musics to the
+  // studio ») Christmas carols and other celebrations, each a group of its own
   var TRACKS = [['village-heureux', 'Village heureux', 'Joyeuse, rythmes d’Afrique de l’Ouest'], ['ouest-afrique', 'À l’ouest de l’Afrique', 'Douce, guitare et percussions'],
     ['soleil-rasta', 'Soleil rasta', 'Reggae ensoleillé'], ['kalimba', 'Kalimba', 'Calme, pour un baptême ou un hommage'], ['sagesse-soleil', 'Sagesse au soleil', 'Paisible'],
     ['ukulele', 'Ukulélé', 'Légère et souriante'], ['ukulele-siffle', 'Ukulélé sifflé', 'Joyeuse, pour un anniversaire'], ['tranche-de-vie', 'Tranche de vie', 'Tendre'],
     ['cafe-doux', 'Café doux', 'Feutrée, pour une soirée'], ['quelque-part', 'Quelque part', 'Rêveuse, pour un mariage'], ['cafe-matin', 'Café du matin', 'Détendue'],
-    ['rue-soleil', 'Rue au soleil', 'Entraînante']].map(function (x) { return { id: x[0], name: x[1], mood: x[2] }; });
+    ['rue-soleil', 'Rue au soleil', 'Entraînante'],
+    ['noel-fanfare', 'Nous vous souhaitons un joyeux Noël', 'Fanfare joyeuse, pour un Noël en fête', 'noel'], ['douce-nuit', 'Douce nuit', 'Douce, sur un rythme feutré', 'noel'],
+    ['anges-campagnes', 'Les anges dans nos campagnes', 'Paisible, pour la veillée de Noël', 'noel'], ['vive-le-vent', 'Vive le vent', 'Pétillante, pour les enfants', 'noel'],
+    ['au-revoir', 'Ce n’est qu’un au revoir', 'Fanfare, pour le Nouvel An ou un départ', 'fete'], ['bonheur-africain', 'Bonheur africain', 'Joyeuse, couleurs d’Afrique', 'fete'],
+    ['tape-des-mains', 'Tape des mains', 'Entraînante, pour un anniversaire', 'fete']].map(function (x) { return { id: x[0], name: x[1], mood: x[2], group: x[3] || '' }; });
   S.TRACKS = TRACKS;
+  // The block's settings list them by occasion, each group under its heading: Christmas and the
+  // celebrations first from December to Epiphany (6 January), last the rest of the year.
+  var TRACK_GROUPS = { '': 'Pour toutes les occasions', noel: 'Pour Noël', fete: 'Pour les fêtes' };
+  S.trackGroups = function (now) {
+    var d = now || new Date(), season = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6);
+    return (season ? ['noel', 'fete', ''] : ['', 'fete', 'noel']).map(function (g) {
+      return { id: g, name: TRACK_GROUPS[g], tracks: TRACKS.filter(function (x) { return x.group === g; }) };
+    });
+  };
   function trackSrc(p) {
     if (p && /^https:\/\//.test(p.url || '')) return p.url;   // the organiser's own link first
     if (p && p.track && TRACKS.some(function (x) { return x.id === p.track; })) return '/cartes/musique/' + p.track + '.mp3';
