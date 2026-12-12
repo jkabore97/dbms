@@ -9,6 +9,42 @@ import '../../core/notify/bell_room.dart';
 import '../account/pro_sheet.dart';
 import 'events_screens.dart';
 
+/// What a card shows its guests, for its lines: « modèle Côme », or — made
+/// over in Studio (171), whatever its design says — « modifiée dans
+/// Studio ». Naming a design the guests do not see, the card's page left
+/// its owner sure the design they had just chosen was showing.
+String cardLookLine(BuildContext context, EventSummary e) =>
+    e.hasDoc ? context.tr('modifiée dans Studio') : '${context.tr('modèle')} ${eventCardName(e.card)}';
+
+/// A card made over in Studio (171), before a design replaces what its
+/// guests see: what goes, what stays, where the Studio version is kept.
+/// True: go on.
+Future<bool> confirmDesignOverStudio(BuildContext context, EventTemplate t) async {
+  final sure = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      key: const Key('design-over-studio'),
+      title: Text(ctx.tr('Remplacer la carte modifiée dans Studio ?')),
+      content: Text(ctx.tr(
+          'Vos invités voient la carte modifiée dans Studio. Avec « {name} », ils verront ce modèle à la place : le titre, la date et le lieu restent, mais les textes et les photos changés dans Studio ne s’affichent plus. Votre version reste dans Studio, sous Plus › Versions enregistrées, pour la remettre.',
+          {'name': t.name})),
+      actions: [
+        TextButton(
+          key: const Key('design-over-studio-no'),
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(ctx.tr('Annuler')),
+        ),
+        FilledButton(
+          key: const Key('design-over-studio-yes'),
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(ctx.tr('Remplacer')),
+        ),
+      ],
+    ),
+  );
+  return sure == true;
+}
+
 /// « Modèles » (153, chosen the owner's way in 155b): the designs a card
 /// may take, each with its picture — the classic cards and the animated
 /// layouts, the Premium films among them. A tap shows the design large
@@ -99,6 +135,10 @@ class _TemplatesGalleryScreenState extends State<TemplatesGalleryScreen> {
     final kind = draft?.kind ?? forEvent?.kind;
     final classic = [for (final t in _templates) if (!t.isAnimated) t];
     final animated = [for (final t in _templates) if (t.isAnimated) t];
+    // Made over in Studio, the card shows no design: none is « Actuel »,
+    // each one can be chosen, and the page says what choosing does.
+    final studio = forEvent != null && forEvent.hasDoc;
+    final current = studio ? null : forEvent?.card;
     final body = _loading
         ? const Center(child: CircularProgressIndicator())
         : DefaultTabController(
@@ -115,6 +155,15 @@ class _TemplatesGalleryScreenState extends State<TemplatesGalleryScreen> {
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
+              if (studio)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+                  child: Text(
+                    context.tr('Cette carte a été modifiée dans Studio : vos invités voient cette version. Un modèle choisi ici la remplace.'),
+                    key: const Key('gallery-studio'),
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
               TabBar(
                 key: const Key('gallery-tabs'),
                 tabs: [
@@ -124,8 +173,8 @@ class _TemplatesGalleryScreenState extends State<TemplatesGalleryScreen> {
               ),
               Expanded(
                 child: TabBarView(children: [
-                  _Grid(templates: classic, kind: kind, current: forEvent?.card, onPick: _pick),
-                  _Grid(templates: animated, kind: kind, current: forEvent?.card, onPick: _pick),
+                  _Grid(templates: classic, kind: kind, current: current, onPick: _pick),
+                  _Grid(templates: animated, kind: kind, current: current, onPick: _pick),
                 ]),
               ),
             ]),
@@ -350,8 +399,10 @@ class _TemplatePreviewScreenState extends State<TemplatePreviewScreen> {
       }
       if (forEvent != null) {
         // The card this was opened for takes the design; its words, day
-        // and place stay its own.
-        await widget.events.setCard(forEvent.id, t.key);
+        // and place stay its own. Made over in Studio, its organiser is
+        // asked first: the design replaces the Studio version.
+        if (forEvent.hasDoc && !await confirmDesignOverStudio(context, t)) return;
+        await widget.events.useDesign(forEvent, t.key);
         if (!mounted) return;
         Navigator.of(context).pop(true);
         return;
@@ -376,7 +427,8 @@ class _TemplatePreviewScreenState extends State<TemplatePreviewScreen> {
         return;
       }
       final card = chosen as EventSummary;
-      await widget.events.setCard(card.id, t.key);
+      if (card.hasDoc && !await confirmDesignOverStudio(context, t)) return;
+      await widget.events.useDesign(card, t.key);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.tr('Modèle changé'))));
       await Navigator.of(context).push(MaterialPageRoute<void>(
@@ -397,7 +449,9 @@ class _TemplatePreviewScreenState extends State<TemplatePreviewScreen> {
     final t = widget.template;
     final draft = widget.draft;
     final forEvent = widget.forEvent;
-    final current = forEvent != null && forEvent.card == t.key;
+    // Made over in Studio, the card does not show its design: choosing it
+    // again puts the Studio version aside.
+    final current = forEvent != null && forEvent.card == t.key && !forEvent.hasDoc;
     final locked = t.premium && !widget.org.isPro;
     // Heights are minimums, never fixed (171c): the theme puts 16 above and
     // below a label, and a fixed 46 left « Voir le modèle en vrai » 14 of
@@ -567,11 +621,9 @@ class _WhichCard extends StatelessWidget {
                 key: Key('use-card-${c.id}'),
                 leading: const Icon(Icons.card_giftcard_outlined),
                 title: Text(c.title),
-                subtitle: Text(
-                  '${context.tr(eventKindName(c.kind))} · ${context.tr('modèle')} ${eventCardName(c.card)}',
-                ),
-                trailing: c.card == template.key ? Text(context.tr('Actuel'), style: theme.textTheme.labelMedium) : null,
-                onTap: c.card == template.key ? null : () => Navigator.of(context).pop(c),
+                subtitle: Text('${context.tr(eventKindName(c.kind))} · ${cardLookLine(context, c)}'),
+                trailing: c.card == template.key && !c.hasDoc ? Text(context.tr('Actuel'), style: theme.textTheme.labelMedium) : null,
+                onTap: c.card == template.key && !c.hasDoc ? null : () => Navigator.of(context).pop(c),
               ),
             ),
         ],

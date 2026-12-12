@@ -9102,6 +9102,14 @@ const enStrings = <String, String>{
       'Change the design',
   'Modèle changé':
       'Design changed',
+  'modifiée dans Studio':
+      'edited in Studio',
+  'Cette carte a été modifiée dans Studio : vos invités voient cette version. Un modèle choisi ici la remplace.':
+      'This card was edited in Studio: your guests see that version. A design chosen here replaces it.',
+  'Remplacer la carte modifiée dans Studio ?':
+      'Replace the card edited in Studio?',
+  'Vos invités voient la carte modifiée dans Studio. Avec « {name} », ils verront ce modèle à la place : le titre, la date et le lieu restent, mais les textes et les photos changés dans Studio ne s’affichent plus. Votre version reste dans Studio, sous Plus › Versions enregistrées, pour la remettre.':
+      'Your guests see the card as edited in Studio. With “{name}”, they will see this design instead: the title, date and place stay, but the texts and photos changed in Studio no longer show. Your version stays in Studio, under Plus › Versions enregistrées, to put back.',
   'Utiliser ce modèle':
       'Use this design',
   'Créer la carte avec ce modèle':

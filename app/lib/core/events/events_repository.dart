@@ -152,6 +152,25 @@ class EventsRepository {
     await _require().from('events').update({'card': card}).eq('id', id);
   }
 
+  /// The design a card shows, chosen in the app. A card made over in
+  /// Studio (171) shows its document whatever its design says: the design
+  /// alone changed nothing the guests saw (the owner: « I changed the
+  /// design of this card but nothing happened »). Its document is put
+  /// aside too, once its organiser said yes ([EventSummary.hasDoc]). The
+  /// design first: refused (a Premium design off Pro, 157), the guests
+  /// keep the card they had.
+  Future<void> useDesign(EventSummary e, String card) async {
+    await setCard(e.id, card);
+    if (e.hasDoc) await clearDoc(e.slug, e.editToken);
+  }
+
+  /// A card's Studio document put aside (171's event_doc_clear, with the
+  /// card's edit token): the card is drawn from its design and its words
+  /// again. Its versions stay in Studio, each one to put back.
+  Future<void> clearDoc(String slug, String editToken) async {
+    await _require().rpc('event_doc_clear', params: {'p_slug': slug, 'p_edit': editToken});
+  }
+
   /// The card's own facts (157): the title, the kind, the day and the hour,
   /// the place — the row's, changed by the business's admins as 152's
   /// policy allows; the pages read them at their next opening. The offset
@@ -491,6 +510,7 @@ class EventSummary {
     this.albumUntil,
     this.cancelledAt,
     this.cancelReason,
+    this.hasDoc = false,
   });
 
   factory EventSummary.fromJson(Map<String, dynamic> j) => EventSummary(
@@ -519,7 +539,14 @@ class EventSummary {
         albumUntil: _day(j['album_until']),
         cancelledAt: j['cancelled_at'] == null ? null : DateTime.tryParse('${j['cancelled_at']}')?.toLocal(),
         cancelReason: j['cancel_reason'] as String?,
+        // as the site decides it (workers/kaj-app hasDoc): a document with its blocks
+        hasDoc: j['doc'] is Map && (j['doc'] as Map)['blocks'] is List,
       );
+
+  /// Made over in Studio (171): the card has its own document, and its
+  /// guests see that, whatever design [card] names. False against a row
+  /// read without it.
+  final bool hasDoc;
 
   /// The event cancelled (163), and why (185 shows it).
   final DateTime? cancelledAt;

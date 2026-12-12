@@ -55,8 +55,12 @@ class _Events extends EventsRepository {
     }
   }
 
+  /// The server's refusal of a design (157: a Premium design off Pro).
+  Object? failCard;
+
   @override
   Future<void> setCard(String id, String card) async {
+    if (failCard != null) throw failCard!;
     calls.add('card:$id=$card');
     final i = rows.indexWhere((r) => r.id == id);
     if (i < 0) return;
@@ -64,8 +68,26 @@ class _Events extends EventsRepository {
     rows[i] = EventSummary(
       id: r.id, orgId: r.orgId, kind: r.kind, card: card, slug: r.slug, previewToken: r.previewToken,
       editToken: r.editToken, title: r.title, startsAt: r.startsAt, place: r.place, content: r.content, rsvpOn: r.rsvpOn,
-      albumOn: r.albumOn, published: r.published, createdAt: r.createdAt,
+      albumOn: r.albumOn, published: r.published, createdAt: r.createdAt, hasDoc: r.hasDoc,
     );
+  }
+
+  /// The card made over in Studio (171): its guests see its document.
+  void studio(String id, {bool on = true}) {
+    final i = rows.indexWhere((r) => r.id == id);
+    final r = rows[i];
+    rows[i] = EventSummary(
+      id: r.id, orgId: r.orgId, kind: r.kind, card: r.card, slug: r.slug, previewToken: r.previewToken,
+      editToken: r.editToken, title: r.title, startsAt: r.startsAt, place: r.place, content: r.content, rsvpOn: r.rsvpOn,
+      albumOn: r.albumOn, published: r.published, createdAt: r.createdAt, hasDoc: on,
+    );
+  }
+
+  @override
+  Future<void> clearDoc(String slug, String editToken) async {
+    calls.add('doc-clear:$slug/$editToken');
+    final i = rows.indexWhere((r) => r.slug == slug && r.editToken == editToken);
+    if (i >= 0) studio(rows[i].id, on: false);
   }
 
   ({DateTime? startsAt, String? tz})? lastUpdate;
@@ -84,7 +106,7 @@ class _Events extends EventsRepository {
     rows[i] = EventSummary(
       id: r.id, orgId: r.orgId, kind: kind, card: r.card, slug: r.slug, previewToken: r.previewToken,
       editToken: r.editToken, title: title, startsAt: startsAt, place: place, content: r.content, rsvpOn: r.rsvpOn,
-      albumOn: r.albumOn, published: r.published, createdAt: r.createdAt, tz: zoned.$2 ?? r.tz,
+      albumOn: r.albumOn, published: r.published, createdAt: r.createdAt, tz: zoned.$2 ?? r.tz, hasDoc: r.hasDoc,
     );
   }
 
@@ -154,7 +176,7 @@ class _Events extends EventsRepository {
     rows[i] = EventSummary(
       id: r.id, orgId: r.orgId, kind: r.kind, card: r.card, slug: r.slug, previewToken: r.previewToken,
       editToken: r.editToken, title: r.title, startsAt: r.startsAt, place: r.place, content: r.content, rsvpOn: r.rsvpOn,
-      albumOn: r.albumOn, published: on, createdAt: r.createdAt,
+      albumOn: r.albumOn, published: on, createdAt: r.createdAt, hasDoc: r.hasDoc,
     );
   }
 
@@ -208,6 +230,17 @@ void main() {
   setUpAll(() async {
     await initializeDateFormatting('fr_FR', null);
     await initializeDateFormatting('en', null);
+  });
+
+  test('a card made over in Studio (171) is read as such: a document with its blocks, as the site decides it', () {
+    EventSummary read(Object? doc) => EventSummary.fromJson({
+          'id': 'e1', 'org_id': 'o1', 'slug': 'ines-thomas-ab12', 'created_at': '2026-10-31T10:00:00Z',
+          if (doc != #absent) 'doc': doc,
+        });
+    expect(read({'v': 2, 'theme': {}, 'blocks': []}).hasDoc, isTrue);
+    expect(read(null).hasDoc, isFalse);
+    expect(read(#absent).hasDoc, isFalse, reason: 'a row read without it');
+    expect(read({'v': 2}).hasDoc, isFalse, reason: 'no blocks: the site draws the design');
   });
 
   group('the list and the new card', () {
@@ -577,6 +610,140 @@ void main() {
       expect(repo.calls.last, 'card:e1=ravello');
       expect(find.text('Modèle changé'), findsOneWidget);
       expect(find.textContaining('modèle Ravello'), findsOneWidget);
+      expect(repo.calls.where((c) => c.startsWith('doc-clear')), isEmpty, reason: 'no Studio version to put aside');
+    });
+
+    // The owner: « I changed the design of this card but nothing happened ».
+    // The card had been made over in Studio (171): its guests see that,
+    // whatever the design says, and the page named a design they did not see.
+    testWidgets('a card made over in Studio: its page says so; a new design asks, then puts the Studio version aside',
+        (tester) async {
+      final repo = _Events();
+      final e = await repo.create(
+          orgId: 'o1', title: 'Inès & Thomas', kind: 'mariage', card: 'come',
+          startsAt: DateTime(2027, 6, 5, 15), place: 'Villa Serena');
+      repo.studio(e.id);
+      await _pump(tester, EventScreen(events: repo, org: _org, eventId: e.id, open: (u) async {}));
+      expect(tester.widget<Text>(find.byKey(const Key('event-look'))).data, 'Mariage · modifiée dans Studio');
+      expect(find.textContaining('modèle Côme'), findsNothing, reason: 'not a design the guests do not see');
+      await tester.tap(find.byKey(const Key('event-card-change')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('gallery-studio')), findsOneWidget);
+      expect(find.text('Actuel'), findsNothing, reason: 'no design is what the guests see');
+      await tester.tap(find.byKey(const Key('template-ravello')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('template-use')));
+      await tester.pumpAndSettle();
+      // Asked first: what goes, what stays, where the Studio version is.
+      expect(find.byKey(const Key('design-over-studio')), findsOneWidget);
+      expect(find.text('Remplacer la carte modifiée dans Studio ?'), findsOneWidget);
+      expect(find.textContaining('Avec « Ravello »'), findsOneWidget);
+      expect(find.textContaining('Plus › Versions enregistrées'), findsOneWidget);
+      // « Annuler »: nothing changed, the design still to choose.
+      await tester.tap(find.byKey(const Key('design-over-studio-no')));
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((c) => !c.startsWith('create')), isEmpty);
+      expect(find.byKey(const Key('template-use')), findsOneWidget);
+      expect(tester.widget<FilledButton>(find.byKey(const Key('template-use'))).onPressed, isNotNull);
+      // « Remplacer »: the design, then the Studio version put aside.
+      await tester.tap(find.byKey(const Key('template-use')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('design-over-studio-yes')));
+      await tester.pumpAndSettle();
+      expect(repo.calls.skip(1), ['card:e1=ravello', 'doc-clear:${e.slug}/${e.editToken}']);
+      expect(find.text('Modèle changé'), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('event-look'))).data, 'Mariage · modèle Ravello');
+    });
+
+    testWidgets('a card made over in Studio takes back its own design: not « Actuel », chosen, asked', (tester) async {
+      final repo = _Events();
+      final e = await repo.create(orgId: 'o1', title: 'Inès & Thomas', kind: 'mariage', card: 'come');
+      repo.studio(e.id);
+      await _pump(tester, TemplatesGalleryScreen(events: repo, org: _org, forEvent: repo.rows.single));
+      await tester.tap(find.byKey(const Key('template-come')));
+      await tester.pumpAndSettle();
+      expect(find.text('Le modèle actuel de cette carte'), findsNothing);
+      expect(find.text('Utiliser ce modèle'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('template-use')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('design-over-studio-yes')));
+      await tester.pumpAndSettle();
+      expect(repo.calls.skip(1), ['card:e1=come', 'doc-clear:${e.slug}/${e.editToken}']);
+    });
+
+    testWidgets('a design refused by the server (157): the Studio version stays, the refusal said', (tester) async {
+      final repo = _Events();
+      final e = await repo.create(orgId: 'o1', title: 'Inès & Thomas', kind: 'mariage', card: 'come');
+      repo.studio(e.id);
+      repo.failCard = Exception('Marakaj Pro : ce modèle est réservé aux entreprises Pro.');
+      await _pump(tester, TemplatesGalleryScreen(events: repo, org: _org, forEvent: repo.rows.single));
+      await tester.tap(find.byKey(const Key('template-ravello')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('template-use')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('design-over-studio-yes')));
+      await tester.pumpAndSettle();
+      expect(repo.calls.where((c) => c.startsWith('doc-clear')), isEmpty, reason: 'the guests keep the card they had');
+      expect(repo.rows.single.hasDoc, isTrue);
+      expect(find.textContaining('Marakaj Pro'), findsOneWidget);
+    });
+
+    testWidgets('browsing: « Pour quelle carte ? » says which card was made over in Studio, and asks before replacing it',
+        (tester) async {
+      final repo = _Events();
+      final e = await repo.create(orgId: 'o1', title: 'Inès & Thomas', kind: 'mariage', card: 'come');
+      repo.studio(e.id);
+      await _pump(tester, TemplatesGalleryScreen(events: repo, org: _org, now: () => DateTime(2026, 10, 31)));
+      await tester.tap(find.byKey(const Key('template-come')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('template-use')));
+      await tester.pumpAndSettle();
+      expect(find.text('Mariage · modifiée dans Studio'), findsOneWidget);
+      expect(find.text('Actuel'), findsNothing, reason: 'its design is not what its guests see: it can be chosen');
+      await tester.tap(find.byKey(Key('use-card-${e.id}')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('design-over-studio')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('design-over-studio-yes')));
+      await tester.pumpAndSettle();
+      expect(repo.calls.skip(1), ['card:e1=come', 'doc-clear:${e.slug}/${e.editToken}']);
+      expect(tester.widget<Text>(find.byKey(const Key('event-look'))).data, 'Mariage · modèle Côme');
+    });
+
+    testWidgets('the list of cards: a card made over in Studio says Studio, not a design', (tester) async {
+      final repo = _Events();
+      final e = await repo.create(orgId: 'o1', title: 'Inès & Thomas', kind: 'mariage', card: 'come');
+      await repo.create(orgId: 'o1', title: 'Awa a 30 ans', kind: 'anniversaire', card: 'ravello');
+      repo.studio(e.id);
+      await _pump(tester, EventsScreen(events: repo, org: _org, now: () => DateTime(2026, 10, 31)));
+      expect(find.text('MARIAGE · STUDIO'), findsOneWidget, reason: 'whole on a phone: « modifiée dans Studio » lost its last word');
+      expect(find.text('ANNIVERSAIRE · RAVELLO'), findsOneWidget);
+    });
+
+    testWidgets('in English: the line, the gallery\'s word and the question', (tester) async {
+      final repo = _Events();
+      final e = await repo.create(orgId: 'o1', title: 'Inès & Thomas', kind: 'mariage', card: 'come');
+      repo.studio(e.id);
+      tester.view.physicalSize = const Size(400, 860);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        locale: const Locale('en'),
+        localizationsDelegates: Strings.localizationsDelegates,
+        supportedLocales: Strings.supportedLocales,
+        home: EventScreen(events: repo, org: _org, eventId: e.id, open: (u) async {}),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(find.byKey(const Key('event-look'))).data, endsWith(' · edited in Studio'));
+      await tester.tap(find.byKey(const Key('event-card-change')));
+      await tester.pumpAndSettle();
+      expect(find.text('This card was edited in Studio: your guests see that version. A design chosen here replaces it.'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('template-ravello')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('template-use')));
+      await tester.pumpAndSettle();
+      expect(find.text('Replace the card edited in Studio?'), findsOneWidget);
+      expect(find.textContaining('With “Ravello”, they will see this design instead'), findsOneWidget);
+      expect(find.text('Replace'), findsOneWidget);
     });
 
     testWidgets('the server refuses: the word, and « Réessayer »', (tester) async {

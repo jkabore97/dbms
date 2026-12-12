@@ -325,7 +325,9 @@ class _EventTile extends StatelessWidget {
     final today = DateTime.now();
     final days = start == null ? null : DateTime(start.year, start.month, start.day).difference(DateTime(today.year, today.month, today.day)).inDays;
     final soon = days != null && days >= 0 && days <= 60;
-    final eyebrow = '${context.tr(eventKindName(event.kind))} · ${eventCardName(event.card)}'.toUpperCase();
+    // what the guests see: the design's name, or Studio for a card made over
+    // there (« modifiée dans Studio » was cut, on a phone, before its last word)
+    final eyebrow = '${context.tr(eventKindName(event.kind))} · ${event.hasDoc ? 'Studio' : eventCardName(event.card)}'.toUpperCase();
     final thumb = ClipRRect(
       borderRadius: BorderRadius.circular(12),
       child: SizedBox(
@@ -1065,7 +1067,8 @@ class _EventScreenState extends State<EventScreen> {
                         Row(children: [
                           Expanded(
                             child: Text(
-                              '${context.tr(eventKindName(e.kind))} · ${context.tr('modèle')} ${eventCardName(e.card)}',
+                              '${context.tr(eventKindName(e.kind))} · ${cardLookLine(context, e)}',
+                              key: const Key('event-look'),
                               style: theme.textTheme.bodyMedium,
                             ),
                           ),
